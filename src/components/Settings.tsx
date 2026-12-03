@@ -20,6 +20,7 @@ const WEIGHT_LABELS: Record<string, string> = {
   responsibilities: "Responsibilities",
   language: "English working language",
   seniority: "Seniority",
+  pay: "Pay level",
 };
 
 export function Settings() {
@@ -164,6 +165,10 @@ export function Settings() {
           onChange={(v) => setCriteria({ responsibilities: { ...c.responsibilities, avoid: v } })}
         />
         <ListField label="Seniority (e.g. junior, mid, senior, lead)" value={c.seniority.preferred} onChange={(v) => setCriteria({ seniority: { preferred: v } })} />
+        <label>
+          Pay expectation
+          <input value={c.pay} onChange={(e) => setCriteria({ pay: e.target.value })} />
+        </label>
         <ListField label="Dealbreakers (one per line)" value={c.dealbreakers} onChange={(v) => setCriteria({ dealbreakers: v })} multiline />
         <label>
           Anything else Claude should know
@@ -204,13 +209,6 @@ export function Settings() {
         />
         <ListField label="Company career pages on Lever (jobs.lever.co/NAME)" value={s.leverCompanies} onChange={(v) => setSearch({ leverCompanies: v })} />
         <ListField label="Company career pages on Personio (NAME.jobs.personio.de)" value={s.personioCompanies} onChange={(v) => setSearch({ personioCompanies: v })} />
-        <label>
-          Cover letter language
-          <select value={s.letterLanguage} onChange={(e) => setSearch({ letterLanguage: e.target.value as "en" | "match" })}>
-            <option value="en">Always English</option>
-            <option value="match">Same language as the job posting</option>
-          </select>
-        </label>
       </section>
 
       <section className="card">
@@ -225,6 +223,29 @@ export function Settings() {
             <input value={p.candidate.address} onChange={(e) => setCandidate({ address: e.target.value })} />
           </label>
         </div>
+        <div className="row">
+          <label>
+            Photo (round, top right of CV and letter)
+            <input type="file" accept="image/*" onChange={async (e) => e.target.files?.[0] && setCandidate({ photo: await toDataUrl(e.target.files[0], 320, true) })} />
+          </label>
+          {p.candidate.photo && <img src={p.candidate.photo} alt="" className="thumb round" />}
+          <label>
+            Flags under the photo (left, right)
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={async (e) => setCandidate({ flags: await Promise.all([...(e.target.files ?? [])].slice(0, 2).map((f) => toDataUrl(f, 90, false))) })}
+            />
+          </label>
+          {(p.candidate.flags ?? []).map((f, i) => (
+            <img key={i} src={f} alt="" className="thumb" />
+          ))}
+        </div>
+        <label>
+          A cover letter she wrote herself (Claude matches her voice)
+          <textarea rows={6} value={p.candidate.sampleLetter ?? ""} onChange={(e) => setCandidate({ sampleLetter: e.target.value })} />
+        </label>
         <label>
           CV text (paste the full CV; this is what Claude reads)
           <textarea rows={14} value={p.candidate.cvText} onChange={(e) => setCandidate({ cvText: e.target.value })} />
@@ -237,7 +258,7 @@ export function Settings() {
             <button
               onClick={() => {
                 try {
-                  printHtml(cvHtml(JSON.parse(cvJson)));
+                  printHtml(cvHtml(JSON.parse(cvJson), "CV", p));
                 } catch {
                   setStatus("The structured CV isn't valid JSON.");
                 }
@@ -272,4 +293,30 @@ function ListField(props: { label: string; value: string[]; onChange: (v: string
       )}
     </label>
   );
+}
+
+/** Downscales an image file to a JPEG data URL (square crop for the photo). */
+function toDataUrl(file: File, size: number, square: boolean): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = size / (square ? Math.min(img.width, img.height) : Math.max(img.width, img.height));
+      const w = square ? size : Math.round(img.width * scale);
+      const h = square ? size : Math.round(img.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d")!;
+      if (square) {
+        const s = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 4, s, s, 0, 0, w, h);
+      } else {
+        ctx.drawImage(img, 0, 0, w, h);
+      }
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
 }

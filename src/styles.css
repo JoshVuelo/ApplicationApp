@@ -146,3 +146,5 @@ summary { cursor: pointer; color: var(--accent); }
   .topbar { padding: 10px 12px; }
   .dashboard, .settings { padding: 12px; }
 }
+.thumb { height: 48px; border: 1px solid var(--border); border-radius: 4px; }
+.thumb.round { width: 48px; border-radius: 50%; object-fit: cover; }

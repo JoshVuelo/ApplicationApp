@@ -87,12 +87,13 @@ insert into public.profile (id, candidate, criteria, search) values (
     'workModes', jsonb_build_object('preferred', jsonb_build_array('remote', 'hybrid'), 'acceptable', jsonb_build_array('onsite')),
     'hours', jsonb_build_object('preferred', jsonb_build_array('full_time', 'part_time')),
     'industries', jsonb_build_object('preferred', jsonb_build_array(), 'avoid', jsonb_build_array()),
-    'responsibilities', jsonb_build_object('preferred', jsonb_build_array(), 'avoid', jsonb_build_array()),
+    'responsibilities', jsonb_build_object('preferred', jsonb_build_array(), 'avoid', jsonb_build_array('Direct B2C customer service', 'Phone support / call center', 'Consumer-facing sales calls')),
     'germanLevel', 'A2',
-    'seniority', jsonb_build_object('preferred', jsonb_build_array('mid', 'senior')),
-    'dealbreakers', jsonb_build_array('Fluent or business-level German explicitly required'),
-    'notes', 'American candidate with a valid German work visa. English-speaking workplaces strongly preferred.',
-    'weights', jsonb_build_object('workMode', 3, 'hours', 2, 'industry', 2, 'responsibilities', 4, 'language', 5, 'seniority', 1)
+    'seniority', jsonb_build_object('preferred', jsonb_build_array()),
+    'pay', 'Average or above average for her qualifications and experience',
+    'dealbreakers', jsonb_build_array(),
+    'notes', 'American, native English speaker with a valid German work permit, German at A2. Focus on jobs where German is not required; German-required jobs are not excluded but should score low on language. Steer away from roles built around direct B2C customer contact, especially phone service.',
+    'weights', jsonb_build_object('workMode', 4, 'hours', 2, 'industry', 2, 'responsibilities', 4, 'language', 5, 'seniority', 1, 'pay', 3)
   ),
   jsonb_build_object(
     'keywords', jsonb_build_array('English'),
@@ -103,7 +104,6 @@ insert into public.profile (id, candidate, criteria, search) values (
     'greenhouseBoards', jsonb_build_array(),
     'leverCompanies', jsonb_build_array(),
     'personioCompanies', jsonb_build_array(),
-    'maxScorePerRun', 40,
-    'letterLanguage', 'en'
+    'maxScorePerRun', 60
   )
 );

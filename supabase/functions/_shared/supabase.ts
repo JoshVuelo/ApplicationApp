@@ -26,9 +26,11 @@ export function adminClient(): SupabaseClient {
  * Returns an error Response when the caller is not allowed.
  */
 export async function authorize(req: Request, db: SupabaseClient): Promise<Response | null> {
-  const cronSecret = Deno.env.get("CRON_SECRET");
   const given = req.headers.get("x-cron-secret");
-  if (cronSecret && given && given === cronSecret) return null;
+  if (given) {
+    const { data: ok } = await db.rpc("check_cron_secret", { candidate: given });
+    return ok === true ? null : json({ error: "Bad cron secret" }, 401);
+  }
 
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return json({ error: "Not signed in" }, 401);
@@ -49,8 +51,10 @@ export async function loadProfile(db: SupabaseClient): Promise<Profile> {
   return data as Profile;
 }
 
+export type Handler = (req: Request, db: SupabaseClient) => Promise<Response>;
+
 /** Wraps a handler with CORS preflight, auth and error handling. */
-export function serve(handler: (req: Request, db: SupabaseClient) => Promise<Response>) {
+export function serve(handler: Handler) {
   Deno.serve(async (req) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     const db = adminClient();

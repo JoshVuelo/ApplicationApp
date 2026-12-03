@@ -1,6 +1,8 @@
-import Anthropic from "npm:@anthropic-ai/sdk@1.17.0";
+import Anthropic from "npm:@anthropic-ai/sdk@1.15.0";
 
-export const MODEL = "claude-opus-5-5";
+/** Letters need the best writing; scoring and extraction run on the much cheaper Haiku. */
+export const WRITING_MODEL = "claude-opus-5-5";
+export const FAST_MODEL = "claude-haiku-5-5";
 
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
@@ -22,13 +24,15 @@ export async function claudeJson<T>(opts: {
   user: string;
   schema: Record<string, unknown>;
   effort: Effort;
+  model?: "fast" | "writing";
   maxTokens?: number;
 }): Promise<T> {
+  const writing = opts.model === "writing";
   const stream = getClient().beta.messages.stream({
-    model: MODEL,
+    model: writing ? WRITING_MODEL : FAST_MODEL,
     max_tokens: opts.maxTokens ?? 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    // Server-side refusal fallback exists for Opus; Haiku has none.
+    ...(writing ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     system: opts.system,
     messages: [{ role: "user", content: opts.user }],
     output_config: { effort: opts.effort, format: { type: "json_schema", schema: opts.schema } },
@@ -70,6 +74,7 @@ export const analysisSchema = obj({
   posting_language: enm("en", "de", "other"),
   seniority: str,
   salary: str,
+  pay_estimate: str,
   sub_scores: obj({
     workMode: score,
     hours: score,
@@ -77,6 +82,7 @@ export const analysisSchema = obj({
     responsibilities: score,
     language: score,
     seniority: score,
+    pay: score,
   }),
   dealbreaker: str,
   highlights: strArr,
@@ -96,12 +102,13 @@ const cvEntry = obj({
 export const cvSchema = obj({
   name: str,
   headline: str,
+  personal: { type: "array", items: str, description: 'Sidebar facts as "Label: value"' },
   contact: obj({ email: str, phone: str, location: str, linkedin: str, website: str }),
   summary: str,
   experience: { type: "array", items: cvEntry },
   education: { type: "array", items: cvEntry },
   skills: strArr,
-  languages: strArr,
+  languages: { type: "array", items: str, description: '"Language: level"' },
   extras: { type: "array", items: obj({ title: str, items: strArr }) },
 });
 

@@ -108,7 +108,7 @@ export function JobDetail({ job, profile, score, onClose, onStatus, onUpdated }:
               Download cover letter PDF
             </button>
             {cvForJob && (
-              <button onClick={() => printHtml(cvHtml(cvForJob, `CV - ${cvForJob.name} - ${company}`))}>
+              <button onClick={() => printHtml(cvHtml(cvForJob, `CV - ${cvForJob.name} - ${company}`, profile))}>
                 Download {docs.cv ? "tailored " : ""}CV PDF
               </button>
             )}
@@ -153,12 +153,8 @@ export function JobDetail({ job, profile, score, onClose, onStatus, onUpdated }:
             <dd>{a.industry || "?"}</dd>
             <dt>Seniority</dt>
             <dd>{a.seniority || "?"}</dd>
-            {a.salary && (
-              <>
-                <dt>Salary</dt>
-                <dd>{a.salary}</dd>
-              </>
-            )}
+            <dt>Pay</dt>
+            <dd>{a.salary || a.pay_estimate || "?"}</dd>
             {a.dealbreaker && (
               <>
                 <dt>Dealbreaker</dt>
@@ -210,6 +206,7 @@ function SubScores({ analysis, profile }: { analysis: NonNullable<Job["analysis"
     responsibilities: "Responsibilities",
     language: "Language",
     seniority: "Seniority",
+    pay: "Pay",
   };
   return (
     <div className="subscores">

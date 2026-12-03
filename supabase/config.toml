@@ -1,11 +1,3 @@
-# Functions authenticate callers themselves (signed-in app user or cron secret).
-[functions.collect-jobs]
-verify_jwt = false
-[functions.score-jobs]
-verify_jwt = false
-[functions.generate-application]
-verify_jwt = false
-[functions.import-job]
-verify_jwt = false
-[functions.parse-cv]
+# The api function authenticates callers itself (signed-in app user or cron secret).
+[functions.api]
 verify_jwt = false

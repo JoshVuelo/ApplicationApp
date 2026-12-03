@@ -21,6 +21,7 @@ ${p.candidate.cvText || "(CV not provided yet: judge fit on the criteria only)"}
 - Responsibilities she wants: ${c.responsibilities.preferred.join(", ") || "open"}. Avoid: ${c.responsibilities.avoid.join(", ") || "none"}.
 - Her German level: ${c.germanLevel}. She is a native English speaker.
 - Seniority she targets: ${c.seniority.preferred.join(", ") || "open"}.
+- Pay: ${c.pay || "no preference given"}.
 - Dealbreakers: ${c.dealbreakers.join("; ") || "none"}.
 - Other notes: ${c.notes || "none"}
 
@@ -32,11 +33,18 @@ Give each sub-score from 0 (poor fit) to 10 (perfect fit). When the posting does
 - responsibilities: how well the day-to-day work matches what she wants AND what her CV shows she can do.
 - language: 10 if English is the working language; low if German above her level is required.
 - seniority: match between the role's level and her target level and experience.
+- pay: how the role's pay compares with the Frankfurt market for someone with her qualifications and experience. Use the stated salary if given; otherwise estimate from role, seniority, company type and industry. 10 = clearly above average, 6 = about average, low = below average.
 Set "dealbreaker" to a short reason only if a dealbreaker clearly applies; otherwise an empty string.
 "main_responsibility": one or two plain sentences on what she would concretely do all day.
 "verdict": one sentence on whether she should apply and why.
 "highlights"/"concerns": up to 3 short points each.
-"salary": as stated, or empty string.`;
+"salary": as stated, or empty string.
+"pay_estimate": a short estimate like "about average (~€55–65k)" with the basis, e.g. "stated" or "estimated".`;
+}
+
+/** Without an API key, jobs stay pending until one is added. */
+export function scoringEnabled(): boolean {
+  return Boolean(Deno.env.get("ANTHROPIC_API_KEY"));
 }
 
 export async function analyzeJob(
@@ -65,6 +73,7 @@ async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>)
 
 /** Scores up to `limit` pending jobs, newest first. Returns counts. */
 export async function scorePending(db: SupabaseClient, p: Profile, limit: number) {
+  if (!scoringEnabled()) return { scored: 0, skipped: 0, failed: 0, note: "ANTHROPIC_API_KEY not set" };
   const { data: pending, error } = await db
     .from("jobs")
     .select("id, source, source_id, title, company, location, description, url")

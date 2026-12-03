@@ -8,7 +8,7 @@ export const supabase = createClient(url ?? "http://localhost", key ?? "missing"
 
 /** Calls an Edge Function and returns its JSON, throwing the function's error message on failure. */
 export async function callFunction<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase.functions.invoke(name, { body });
+  const { data, error } = await supabase.functions.invoke(`api/${name}`, { body });
   if (error) {
     let message = error.message;
     const ctx = (error as { context?: Response }).context;

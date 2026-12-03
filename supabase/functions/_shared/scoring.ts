@@ -9,6 +9,7 @@ export const CRITERIA_KEYS: (keyof CriterionWeights)[] = [
   "responsibilities",
   "language",
   "seniority",
+  "pay",
 ];
 
 /** Score capped at this value when a dealbreaker is hit. */

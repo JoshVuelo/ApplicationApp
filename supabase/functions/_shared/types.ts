@@ -12,6 +12,7 @@ export interface CriterionWeights {
   responsibilities: number;
   language: number;
   seniority: number;
+  pay: number;
 }
 
 export interface Criteria {
@@ -22,6 +23,8 @@ export interface Criteria {
   /** Her German level. Jobs requiring more than this score low on language. */
   germanLevel: GermanLevel;
   seniority: { preferred: string[] };
+  /** What counts as acceptable pay, e.g. "average or above for her experience". */
+  pay: string;
   /** Free-text dealbreakers, e.g. "fluent German required", "commission-only". */
   dealbreakers: string[];
   /** Anything else Claude should know when judging fit. */
@@ -43,8 +46,6 @@ export interface SearchSettings {
   personioCompanies: string[];
   /** Max jobs scored per run, to cap cost. */
   maxScorePerRun: number;
-  /** "en" = always English letters; "match" = letter language follows the posting. */
-  letterLanguage: "en" | "match";
 }
 
 export interface CvEntry {
@@ -59,17 +60,31 @@ export interface CvEntry {
 export interface StructuredCv {
   name: string;
   headline: string;
+  /** Sidebar facts as "Label: value", e.g. "Date of Birth: 04.11.1995". */
+  personal: string[];
   contact: { email?: string; phone?: string; location?: string; linkedin?: string; website?: string };
   summary: string;
   experience: CvEntry[];
   education: CvEntry[];
   skills: string[];
+  /** "Language: level", e.g. "Spanish: Native Language". */
   languages: string[];
+  /** Further sidebar sections (Essential info, Certificates, Awards...). Items may be "Label: value". */
   extras: { title: string; items: string[] }[];
 }
 
 export interface Profile {
-  candidate: { cvText: string; cv: StructuredCv | null; signatureName: string; address: string };
+  candidate: {
+    cvText: string;
+    cv: StructuredCv | null;
+    signatureName: string;
+    address: string;
+    /** A letter she wrote herself; used as a voice/style reference, never copied. */
+    sampleLetter?: string;
+    /** Data URLs for the header photo and the small flags under it. */
+    photo?: string;
+    flags?: string[];
+  };
   criteria: Criteria;
   search: SearchSettings;
 }
@@ -84,6 +99,8 @@ export interface JobAnalysis {
   posting_language: "en" | "de" | "other";
   seniority: string;
   salary: string;
+  /** Claude's estimate of the role's pay level vs. the Frankfurt market for her profile. */
+  pay_estimate: string;
   sub_scores: CriterionWeights; // each 0-10
   dealbreaker: string; // empty when none
   highlights: string[];

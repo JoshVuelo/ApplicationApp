@@ -1,9 +1,10 @@
 // Scores pending jobs. Body: { "job_id"?: string, "limit"?: number }.
 // With job_id the job is (re)scored right away; otherwise up to `limit` pending jobs are scored.
-import { json, loadProfile, serve } from "../_shared/supabase.ts";
-import { analyzeJob, scorePending } from "../_shared/score.ts";
+import type { Handler } from "../../_shared/supabase.ts";
+import { json, loadProfile } from "../../_shared/supabase.ts";
+import { analyzeJob, scorePending } from "../../_shared/score.ts";
 
-serve(async (req, db) => {
+export const handler: Handler = async (req, db) => {
   const body = await req.json().catch(() => ({}));
   const profile = await loadProfile(db);
 
@@ -25,4 +26,4 @@ serve(async (req, db) => {
   const counts = await scorePending(db, profile, limit);
   const { count } = await db.from("jobs").select("id", { count: "exact", head: true }).eq("score_status", "pending");
   return json({ ...counts, remaining: count ?? 0 });
-});
+};

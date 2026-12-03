@@ -5,7 +5,7 @@ import type { CriterionWeights, JobAnalysis } from "../supabase/functions/_share
 import { letterHtml } from "../src/templates/letter";
 import { cvHtml } from "../src/templates/cv";
 
-const weights: CriterionWeights = { workMode: 3, hours: 2, industry: 2, responsibilities: 4, language: 5, seniority: 1 };
+const weights: CriterionWeights = { workMode: 3, hours: 2, industry: 2, responsibilities: 4, language: 5, seniority: 1, pay: 3 };
 const analysis = (sub: Partial<CriterionWeights>, dealbreaker = ""): JobAnalysis => ({
   work_mode: "hybrid",
   hours: "full_time",
@@ -16,7 +16,8 @@ const analysis = (sub: Partial<CriterionWeights>, dealbreaker = ""): JobAnalysis
   posting_language: "en",
   seniority: "mid",
   salary: "",
-  sub_scores: { workMode: 5, hours: 5, industry: 5, responsibilities: 5, language: 5, seniority: 5, ...sub },
+  pay_estimate: "",
+  sub_scores: { workMode: 5, hours: 5, industry: 5, responsibilities: 5, language: 5, seniority: 5, pay: 5, ...sub },
   dealbreaker,
   highlights: [],
   concerns: [],
@@ -26,7 +27,7 @@ const analysis = (sub: Partial<CriterionWeights>, dealbreaker = ""): JobAnalysis
 describe("fitScore", () => {
   it("is the weighted average scaled to 100", () => {
     expect(fitScore(analysis({}), weights)).toBe(50);
-    const all10 = { workMode: 10, hours: 10, industry: 10, responsibilities: 10, language: 10, seniority: 10 };
+    const all10 = { workMode: 10, hours: 10, industry: 10, responsibilities: 10, language: 10, seniority: 10, pay: 10 };
     expect(fitScore(analysis(all10), weights)).toBe(100);
   });
   it("weights the important criteria more", () => {
@@ -35,7 +36,7 @@ describe("fitScore", () => {
     expect(goodLang).toBeGreaterThan(goodSeniority);
   });
   it("caps dealbreakers", () => {
-    const all10 = { workMode: 10, hours: 10, industry: 10, responsibilities: 10, language: 10, seniority: 10 };
+    const all10 = { workMode: 10, hours: 10, industry: 10, responsibilities: 10, language: 10, seniority: 10, pay: 10 };
     expect(fitScore(analysis(all10, "Fluent German required"), weights)).toBe(15);
   });
   it("returns null without analysis", () => {
@@ -70,6 +71,7 @@ describe("templates", () => {
   const cv = {
     name: "Jane <Doe>",
     headline: "Marketing Manager",
+    personal: ["Date of Birth: 01.01.1990", "Place of Birth: Omak, WA, USA"],
     contact: { email: "jane@example.com", location: "Frankfurt" },
     summary: "Summary",
     experience: [{ role: "Manager", organization: "Acme", start: "2020", end: "2024", bullets: ["Did things"] }],
@@ -81,6 +83,7 @@ describe("templates", () => {
   it("escapes content in the CV", () => {
     const html = cvHtml(cv);
     expect(html).toContain("Jane &lt;Doe&gt;");
+    expect(html).toContain("<span>Date of Birth:</span><span>01.01.1990</span>");
     expect(html).toContain("@page { size: A4");
   });
   it("renders a letter", () => {
@@ -91,5 +94,7 @@ describe("templates", () => {
     );
     expect(html).toContain("<title>Cover Letter - Acme</title>");
     expect(html.match(/<p>/g)?.length).toBe(3);
+    expect(html).toContain("Place of Birth:");
+    expect(html).not.toContain("Citizenship");
   });
 });

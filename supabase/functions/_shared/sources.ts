@@ -1,5 +1,5 @@
 // Job sources that allow automated access. LinkedIn, Xing, Indeed, StepStone and Facebook
-// forbid scraping, so those come in through manual import (see the "assist" function).
+// forbid scraping, so those come in through manual import (the import-job route).
 import type { SearchSettings } from "./types.ts";
 
 export interface RawJob {
@@ -59,8 +59,8 @@ function withinDays(iso: string | null, days: number): boolean {
   return Number.isNaN(t) || Date.now() - t <= days * 86_400_000;
 }
 
-async function getJson(url: string, headers: Record<string, string> = {}): Promise<any> {
-  const res = await fetch(url, { headers: { ...UA, Accept: "application/json", ...headers } });
+async function getJson(url: string, headers: Record<string, string> = {}, customUa = true): Promise<any> {
+  const res = await fetch(url, { headers: { ...(customUa ? UA : {}), Accept: "application/json", ...headers } });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${new URL(url).host}`);
   return res.json();
 }
@@ -85,7 +85,7 @@ export async function fetchBundesagentur(s: SearchSettings): Promise<SourceResul
           size: "100",
         });
         if (term) q.set("was", term);
-        const data = await getJson(`${BA_BASE}/pc/v4/jobs?${q}`, BA_KEY);
+        const data = await getJson(`${BA_BASE}/pc/v4/jobs?${q}`, BA_KEY, false);
         const list: any[] = data.stellenangebote ?? [];
         for (const j of list) {
           const ort = j.arbeitsort ?? {};
@@ -114,7 +114,7 @@ export async function baDescription(refnr: string): Promise<string> {
   const encoded = btoa(refnr);
   for (const path of [`/pc/v4/jobdetails/${encoded}`, `/pc/v2/jobdetails/${encoded}`]) {
     try {
-      const d = await getJson(`${BA_BASE}${path}`, BA_KEY);
+      const d = await getJson(`${BA_BASE}${path}`, BA_KEY, false);
       const text = d.stellenangebotsBeschreibung ?? d.stellenbeschreibung ?? d.beschreibung;
       if (text) return htmlToText(String(text));
     } catch {

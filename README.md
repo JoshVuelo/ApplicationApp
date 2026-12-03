@@ -21,13 +21,14 @@ A private web dashboard (Chrome and Safari, Mac and Windows) that:
 
 - `src/`: React + Vite single-page app, deployable to Netlify (or any static host).
 - `supabase/migrations/`: Postgres schema with row-level security, plus the daily `pg_cron` schedule.
-- `supabase/functions/`: Edge Functions (Deno)
+- `supabase/functions/api/`: one Edge Function (Deno) with a route per task, `POST /functions/v1/api/<route>`:
   - `collect-jobs`: fetches all sources, de-duplicates, stores, starts scoring.
   - `score-jobs`: scores pending jobs (also runs every 30 minutes by cron).
   - `generate-application`: cover letter + tailored CV for one job.
   - `import-job`: manual import from pasted text or a public link.
   - `parse-cv`: turns pasted CV text into the structure the CV template uses.
-- Claude model: `claude-opus-5-5` with structured outputs. Scoring runs at low effort (about 1–2 cents per job), letters at high effort (about 5–10 cents each).
+- Claude models, with structured outputs: `claude-haiku-5-5` scores and extracts jobs (a fraction of a cent per job); `claude-opus-5-5` writes letters and tailors the CV (roughly 5–10 cents per application). Letters are always in English.
+- Without `ANTHROPIC_API_KEY`, collection still works and jobs wait unscored until a key is added.
 - The fit score is computed from Claude's six sub-scores and the weights on the Profile page, so changing weights re-ranks instantly without re-scoring.
 - PDFs use the browser's print engine ("Save as PDF"), so the HTML/CSS templates in `src/templates/` print exactly as designed in both Chrome and Safari.
 
@@ -41,13 +42,12 @@ A private web dashboard (Chrome and Safari, Mac and Windows) that:
    Turn off public sign-ups under Authentication > Sign In / Providers.
 3. **Function secrets** (Supabase > Edge Functions > Secrets):
    - `ANTHROPIC_API_KEY`: from console.anthropic.com.
-   - `CRON_SECRET`: any long random string.
    - `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`: optional, from developer.adzuna.com.
-4. **Deploy functions**: `supabase functions deploy --project-ref <ref>` (uses `supabase/config.toml`; the functions check the signed-in user themselves).
+4. **Deploy the function**: `supabase functions deploy api --project-ref <ref>` (uses `supabase/config.toml`; the function checks the signed-in user itself).
 5. **Cron**: in the SQL editor, once:
    ```sql
    select vault.create_secret('https://<ref>.supabase.co', 'project_url');
-   select vault.create_secret('<same value as CRON_SECRET>', 'cron_secret');
+   select vault.create_secret(encode(extensions.gen_random_bytes(24), 'hex'), 'cron_secret');
    ```
 6. **Dashboard**: on Netlify, import this repo and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase > Project Settings > API, publishable key). Build settings come from `netlify.toml`.
 7. Sign in, open **Profile & criteria**, paste her CV, click **Structure CV for the PDF template**, set criteria and search terms, **Save**. Then **Find new jobs** on the Jobs page.
@@ -61,7 +61,7 @@ cp .env.example .env.local   # fill in the Supabase URL and publishable key
 npm install
 npm run dev                  # dashboard on http://localhost:5173
 npm test                     # unit tests
-npx deno check supabase/functions/*/index.ts
+npx deno check supabase/functions/api/index.ts
 ```
 
 ## Matching the Adobe design

@@ -1,14 +1,15 @@
 // Manual import for sources that can't be collected automatically (LinkedIn, Xing, Facebook groups...).
 // Body: { "url"?: string, "text"?: string }. Pasted text is best; a URL alone works for public pages.
-import { json, loadProfile, serve } from "../_shared/supabase.ts";
-import { claudeJson, importedJobSchema } from "../_shared/claude.ts";
-import { htmlToText } from "../_shared/sources.ts";
-import { dedupeKey } from "../_shared/scoring.ts";
-import { analyzeJob } from "../_shared/score.ts";
+import type { Handler } from "../../_shared/supabase.ts";
+import { json, loadProfile } from "../../_shared/supabase.ts";
+import { claudeJson, importedJobSchema } from "../../_shared/claude.ts";
+import { htmlToText } from "../../_shared/sources.ts";
+import { dedupeKey } from "../../_shared/scoring.ts";
+import { analyzeJob } from "../../_shared/score.ts";
 
 const BLOCKED = /linkedin\.com|xing\.com|facebook\.com|indeed\.|stepstone\./i;
 
-serve(async (req, db) => {
+export const handler: Handler = async (req, db) => {
   const { url = "", text = "" } = await req.json();
   let content = String(text).trim();
   if (!content && url) {
@@ -65,4 +66,4 @@ serve(async (req, db) => {
     .single();
   if (e2) throw e2;
   return json({ job: scored });
-});
+};

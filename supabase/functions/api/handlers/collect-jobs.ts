@@ -1,13 +1,14 @@
 // Collects jobs from all sources, stores new ones, then scores them in the background.
 // Called daily by pg_cron (x-cron-secret) and by the dashboard's "Refresh" button.
-import { json, loadProfile, serve } from "../_shared/supabase.ts";
-import { collectAll } from "../_shared/sources.ts";
-import { dedupeKey, titleExcluded } from "../_shared/scoring.ts";
-import { scorePending } from "../_shared/score.ts";
+import type { Handler } from "../../_shared/supabase.ts";
+import { json, loadProfile } from "../../_shared/supabase.ts";
+import { collectAll } from "../../_shared/sources.ts";
+import { dedupeKey, titleExcluded } from "../../_shared/scoring.ts";
+import { scorePending, scoringEnabled } from "../../_shared/score.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
-serve(async (_req, db) => {
+export const handler: Handler = async (_req, db) => {
   const profile = await loadProfile(db);
   const results = await collectAll(profile.search);
 
@@ -48,6 +49,6 @@ serve(async (_req, db) => {
     found: rows.length,
     new: inserted,
     sources: results.map((r) => ({ source: r.source, found: r.jobs.length, error: r.error ?? null })),
-    scoring: "started in background",
+    scoring: scoringEnabled() ? "started in background" : "waiting for ANTHROPIC_API_KEY",
   });
-});
+};

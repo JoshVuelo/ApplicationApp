@@ -1,10 +1,11 @@
 // Turns pasted CV text into the structured CV used by the PDF template.
 // Body: { "text": string }
-import { json, serve } from "../_shared/supabase.ts";
-import { claudeJson, cvSchema } from "../_shared/claude.ts";
-import type { StructuredCv } from "../_shared/types.ts";
+import type { Handler } from "../../_shared/supabase.ts";
+import { json } from "../../_shared/supabase.ts";
+import { claudeJson, cvSchema } from "../../_shared/claude.ts";
+import type { StructuredCv } from "../../_shared/types.ts";
 
-serve(async (req) => {
+export const handler: Handler = async (req) => {
   const { text } = await req.json();
   if (!text || String(text).length < 100) return json({ error: "Paste the full CV text." }, 400);
   const cv = await claudeJson<StructuredCv>({
@@ -15,4 +16,4 @@ serve(async (req) => {
     effort: "low",
   });
   return json({ cv });
-});
+};

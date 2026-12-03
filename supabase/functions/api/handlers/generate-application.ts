@@ -1,8 +1,9 @@
 // Writes a tailored cover letter (and a tailored CV when it helps) for one job.
 // Body: { "job_id": string, "instructions"?: string }
-import { json, loadProfile, serve } from "../_shared/supabase.ts";
-import { applicationSchema, claudeJson } from "../_shared/claude.ts";
-import type { ApplicationDocs, CoverLetter, Profile, StructuredCv } from "../_shared/types.ts";
+import type { Handler } from "../../_shared/supabase.ts";
+import { json, loadProfile } from "../../_shared/supabase.ts";
+import { applicationSchema, claudeJson } from "../../_shared/claude.ts";
+import type { ApplicationDocs, CoverLetter, Profile, StructuredCv } from "../../_shared/types.ts";
 
 function systemPrompt(p: Profile): string {
   return `You write job applications for one candidate. Your letters get interviews because they are specific, honest and sound like a real person, not like AI.
@@ -12,21 +13,27 @@ ${p.candidate.cvText || JSON.stringify(p.candidate.cv)}
 
 ## Context
 - She is American, lives in the Frankfurt area and holds a valid German work permit. Mention the work permit once, briefly, because German employers care about it.
-- Her German level: ${p.criteria.germanLevel}. Never claim more.
+- Her German level: ${p.criteria.germanLevel}. Never claim more. Letters are always in English: writing in German would not be authentic at her level.
 - Signature name: ${p.candidate.signatureName || p.candidate.cv?.name || "the candidate"}.
 - Extra notes: ${p.criteria.notes || "none"}
+${p.candidate.sampleLetter ? `
+## Her own voice
+She wrote the letter below herself. Match its voice, tone and level of formality so every letter sounds like her. Reuse facts from it only if the CV or this letter states them; never copy its sentences.
 
+${p.candidate.sampleLetter}
+` : ""}
 ## Cover letter rules
-- 250 to 350 words in 3 to 5 paragraphs. One page.
+- 250 to 350 words in 4 to 6 paragraphs. Must fit on one page.
 - Open with why this role at this company, tied to something concrete in the posting. Never open with "I am writing to apply" or similar.
 - Map her two or three strongest, most relevant experiences to the job's key requirements, with concrete evidence from the CV.
 - Address an obvious gap honestly and briefly only if it would otherwise hurt her (e.g. German level), framed constructively.
 - Plain, confident, warm language. No clichés ("passionate", "dynamic team", "I am confident that"), no empty superlatives, no em-dashes.
 - Close with a clear, polite call to action.
-- recipient: company name and address lines if the posting gives them (else just the company name). Do not include the date or her own address; the template adds them.
-- subject: e.g. "Application: <job title>" (German: "Bewerbung als <Jobtitel>"); add the reference number if the posting has one.
-- salutation: a named contact if given, else "Dear Hiring Team," (German: "Sehr geehrte Damen und Herren,").
-- closing: "Kind regards," (German: "Mit freundlichen Grüßen").
+- recipient: just the company name (the template does not print an address block).
+- language: always "en".
+- subject: "Motivation Letter | <job title> at <company>", keeping the job title as the posting writes it (without "(m/w/d)").
+- salutation: "Dear <named contact>," if the posting names one, else "Dear <company> Hiring Team,".
+- closing: "Sincerely".
 
 ## CV tailoring rules
 - Set cv_needs_changes to true only if reordering or rewording would clearly help for this job.
@@ -34,7 +41,7 @@ ${p.candidate.cvText || JSON.stringify(p.candidate.cv)}
 - If false, return the CV unchanged in the same structure and an empty cv_changes.`;
 }
 
-serve(async (req, db) => {
+export const handler: Handler = async (req, db) => {
   const { job_id, instructions } = await req.json();
   if (!job_id) return json({ error: "job_id is required" }, 400);
   const profile = await loadProfile(db);
@@ -44,9 +51,6 @@ serve(async (req, db) => {
   const { data: job, error } = await db.from("jobs").select("*").eq("id", job_id).single();
   if (error) throw error;
 
-  const postingLang = job.analysis?.posting_language === "de" ? "de" : "en";
-  const letterLang = profile.search.letterLanguage === "match" ? postingLang : "en";
-
   const result = await claudeJson<{
     cover_letter: CoverLetter;
     cv_needs_changes: boolean;
@@ -54,7 +58,7 @@ serve(async (req, db) => {
     cv_changes: string[];
   }>({
     system: systemPrompt(profile),
-    user: `Write the application in ${letterLang === "de" ? "German" : "English"} for this job.
+    user: `Write the application in English for this job (even if the posting is in German).
 
 Title: ${job.title}
 Company: ${job.company}
@@ -68,6 +72,7 @@ ${profile.candidate.cv ? `\nStructured CV to tailor:\n${JSON.stringify(profile.c
 ${instructions ? `\nExtra instructions from the candidate: ${instructions}` : ""}`,
     schema: applicationSchema,
     effort: "high",
+    model: "writing",
     maxTokens: 32000,
   });
 
@@ -85,4 +90,4 @@ ${instructions ? `\nExtra instructions from the candidate: ${instructions}` : ""
   if (e2) throw e2;
   await db.from("jobs").update({ status: "applied", updated_at: new Date().toISOString() }).eq("id", job_id);
   return json({ application: saved });
-});
+};
