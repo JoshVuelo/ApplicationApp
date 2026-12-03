@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { dedupeKey, fitScore, titleExcluded } from "../supabase/functions/_shared/scoring";
+import { htmlToText, isFrankfurtArea } from "../supabase/functions/_shared/sources";
+import type { CriterionWeights, JobAnalysis } from "../supabase/functions/_shared/types";
+import { letterHtml } from "../src/templates/letter";
+import { cvHtml } from "../src/templates/cv";
+
+const weights: CriterionWeights = { workMode: 3, hours: 2, industry: 2, responsibilities: 4, language: 5, seniority: 1 };
+const analysis = (sub: Partial<CriterionWeights>, dealbreaker = ""): JobAnalysis => ({
+  work_mode: "hybrid",
+  hours: "full_time",
+  industry: "Fintech",
+  main_responsibility: "",
+  language_required: "english",
+  german_level_required: "none",
+  posting_language: "en",
+  seniority: "mid",
+  salary: "",
+  sub_scores: { workMode: 5, hours: 5, industry: 5, responsibilities: 5, language: 5, seniority: 5, ...sub },
+  dealbreaker,
+  highlights: [],
+  concerns: [],
+  verdict: "",
+});
+
+describe("fitScore", () => {
+  it("is the weighted average scaled to 100", () => {
+    expect(fitScore(analysis({}), weights)).toBe(50);
+    const all10 = { workMode: 10, hours: 10, industry: 10, responsibilities: 10, language: 10, seniority: 10 };
+    expect(fitScore(analysis(all10), weights)).toBe(100);
+  });
+  it("weights the important criteria more", () => {
+    const goodLang = fitScore(analysis({ language: 10 }), weights)!;
+    const goodSeniority = fitScore(analysis({ seniority: 10 }), weights)!;
+    expect(goodLang).toBeGreaterThan(goodSeniority);
+  });
+  it("caps dealbreakers", () => {
+    const all10 = { workMode: 10, hours: 10, industry: 10, responsibilities: 10, language: 10, seniority: 10 };
+    expect(fitScore(analysis(all10, "Fluent German required"), weights)).toBe(15);
+  });
+  it("returns null without analysis", () => {
+    expect(fitScore(null, weights)).toBeNull();
+  });
+});
+
+describe("dedupeKey", () => {
+  it("merges the same posting across sources", () => {
+    expect(dedupeKey("Marketing Manager (m/w/d)", "ACME GmbH")).toBe(dedupeKey("Marketing Manager", "Acme"));
+  });
+});
+
+describe("filters", () => {
+  it("excludes titles", () => {
+    expect(titleExcluded("Werkstudent Marketing", ["werkstudent"])).toBe(true);
+    expect(titleExcluded("Marketing Manager", ["werkstudent"])).toBe(false);
+  });
+  it("recognises the Frankfurt area", () => {
+    expect(isFrankfurtArea("Frankfurt am Main, Hessen")).toBe(true);
+    expect(isFrankfurtArea("Eschborn")).toBe(true);
+    expect(isFrankfurtArea("Remote, Germany")).toBe(true);
+    expect(isFrankfurtArea("Berlin")).toBe(false);
+    expect(isFrankfurtArea("Remote, USA")).toBe(false);
+  });
+  it("converts HTML to text", () => {
+    expect(htmlToText("<p>Hello&nbsp;<b>world</b></p><ul><li>One</li><li>Two</li></ul>")).toBe("Hello world\n• One\n• Two");
+  });
+});
+
+describe("templates", () => {
+  const cv = {
+    name: "Jane <Doe>",
+    headline: "Marketing Manager",
+    contact: { email: "jane@example.com", location: "Frankfurt" },
+    summary: "Summary",
+    experience: [{ role: "Manager", organization: "Acme", start: "2020", end: "2024", bullets: ["Did things"] }],
+    education: [],
+    skills: ["SEO"],
+    languages: ["English (native)"],
+    extras: [],
+  };
+  it("escapes content in the CV", () => {
+    const html = cvHtml(cv);
+    expect(html).toContain("Jane &lt;Doe&gt;");
+    expect(html).toContain("@page { size: A4");
+  });
+  it("renders a letter", () => {
+    const html = letterHtml(
+      { language: "en", recipient: ["Acme"], subject: "Application", salutation: "Dear Hiring Team,", paragraphs: ["A", "B"], closing: "Kind regards," },
+      { candidate: { cvText: "", cv, signatureName: "Jane Doe", address: "Frankfurt" } } as never,
+      "Cover Letter - Acme",
+    );
+    expect(html).toContain("<title>Cover Letter - Acme</title>");
+    expect(html.match(/<p>/g)?.length).toBe(3);
+  });
+});
