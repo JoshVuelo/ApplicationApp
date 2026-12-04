@@ -25,6 +25,12 @@ const analysis = (sub: Partial<CriterionWeights>, dealbreaker = ""): JobAnalysis
 });
 
 describe("fitScore", () => {
+  it("shrinks the score when the core fit is poor, however good the rest", () => {
+    const all10 = { workMode: 10, hours: 10, industry: 10, responsibilities: 10, language: 10, seniority: 10, pay: 10 };
+    const perfectButWrongLevel = fitScore(analysis({ ...all10, seniority: 1 }), weights)!;
+    expect(perfectButWrongLevel).toBeLessThan(50);
+    expect(fitScore(analysis({ ...all10, responsibilities: 5, seniority: 5 }), weights)).toBeGreaterThan(80);
+  });
   it("is the weighted average scaled to 100", () => {
     expect(fitScore(analysis({}), weights)).toBe(50);
     const all10 = { workMode: 10, hours: 10, industry: 10, responsibilities: 10, language: 10, seniority: 10, pay: 10 };
@@ -96,5 +102,15 @@ describe("templates", () => {
     expect(html.match(/<p>/g)?.length).toBe(3);
     expect(html).toContain("Place of Birth:");
     expect(html).not.toContain("Citizenship");
+  });
+});
+
+describe("matchesKeywords", () => {
+  it("matches search terms at word starts only", async () => {
+    const { matchesKeywords } = await import("../supabase/functions/_shared/sources");
+    expect(matchesKeywords("Senior Recruiter (m/w/d)", ["recruiter"])).toBe(true);
+    expect(matchesKeywords("Payroll-Spezialist", ["Payroll"])).toBe(true);
+    expect(matchesKeywords("Staff Site Reliability Engineer", ["Recruiter", "Payroll"])).toBe(false);
+    expect(matchesKeywords("anything", [])).toBe(true);
   });
 });

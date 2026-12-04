@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { callFunction } from "../lib/supabase";
+import { callFunction, supabase } from "../lib/supabase";
 import { useProfile, type Profile } from "../lib/data";
 import { CRITERIA_KEYS } from "../../supabase/functions/_shared/scoring.ts";
 import type { GermanLevel, Hours, StructuredCv, WorkMode } from "../../supabase/functions/_shared/types.ts";
@@ -57,7 +57,7 @@ export function Settings() {
     }
     try {
       await save({ ...p!, candidate: { ...p!.candidate, cv } });
-      setStatus("Saved. New weights apply immediately; changed criteria apply to newly scored jobs.");
+      setStatus('Saved. New weights apply immediately. To apply changed criteria to jobs already scored, click "Re-score all jobs".');
     } catch (e) {
       setStatus(String(e));
     }
@@ -74,6 +74,19 @@ export function Settings() {
     }
   }
 
+  async function rescoreAll() {
+    const { error, count } = await supabase
+      .from("jobs")
+      .update({ score_status: "pending" }, { count: "exact" })
+      .in("status", ["new", "saved"])
+      .in("score_status", ["scored", "error"]);
+    setStatus(
+      error
+        ? error.message
+        : `${count ?? 0} jobs will be re-scored with the saved criteria over the next few hours (about 60 every 30 minutes). Old scores stay visible until then.`,
+    );
+  }
+
   const toggle = <T extends string>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
   return (
@@ -81,6 +94,9 @@ export function Settings() {
       <div className="settings-bar">
         <button className="primary" onClick={onSave}>
           Save
+        </button>
+        <button onClick={rescoreAll} title="Score all open jobs again with the saved criteria (about €0.002 per job)">
+          Re-score all jobs
         </button>
         {status && <span className="muted">{status}</span>}
       </div>

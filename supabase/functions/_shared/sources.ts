@@ -124,6 +124,14 @@ export async function baDescription(refnr: string): Promise<string> {
   return "";
 }
 
+/** True when no keywords are set or the text contains one of them (case-insensitive, whole words). */
+export function matchesKeywords(text: string, keywords: string[]): boolean {
+  const terms = keywords.map((k) => k.trim()).filter(Boolean);
+  if (!terms.length) return true;
+  const t = text.toLowerCase();
+  return terms.some((k) => new RegExp(`(^|[^\\p{L}])${k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "u").test(t));
+}
+
 // ---------- Arbeitnow (free, many English-speaking jobs in Germany) ----------
 export async function fetchArbeitnow(s: SearchSettings): Promise<SourceResult> {
   const jobs: RawJob[] = [];
@@ -140,6 +148,8 @@ export async function fetchArbeitnow(s: SearchSettings): Promise<SourceResult> {
         }
         const location = `${j.location ?? ""}${j.remote ? " (Remote, Germany)" : ""}`;
         if (!isFrankfurtArea(location)) continue;
+        // Arbeitnow has no search: it returns every job. Keep only those matching a search term.
+        if (!matchesKeywords(`${j.title} ${(j.tags ?? []).join(" ")} ${j.description ?? ""}`, s.keywords)) continue;
         jobs.push({
           source: "arbeitnow",
           source_id: j.slug,

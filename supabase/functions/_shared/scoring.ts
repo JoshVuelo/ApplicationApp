@@ -21,12 +21,21 @@ export function fitScore(analysis: JobAnalysis | null, weights: CriterionWeights
   let weightSum = 0;
   for (const key of CRITERIA_KEYS) {
     const w = Math.max(0, weights[key] ?? 0);
-    const s = Math.min(10, Math.max(0, analysis.sub_scores?.[key] ?? 5));
+    const s = sub(analysis, key);
     total += w * s;
     weightSum += w;
   }
-  const score = weightSum === 0 ? 50 : Math.round((total / weightSum) * 10);
+  const average = weightSum === 0 ? 5 : total / weightSum;
+  // Core-fit gate: English, remote and good pay can't make up for work she doesn't want or
+  // can't do, or the wrong level. Below 5 on responsibilities or seniority the score shrinks.
+  const core = Math.min(sub(analysis, "responsibilities"), sub(analysis, "seniority"));
+  const gate = core >= 5 ? 1 : 0.3 + (0.7 * core) / 5;
+  const score = Math.round(average * gate * 10);
   return analysis.dealbreaker?.trim() ? Math.min(score, DEALBREAKER_CAP) : score;
+}
+
+function sub(analysis: JobAnalysis, key: keyof CriterionWeights): number {
+  return Math.min(10, Math.max(0, analysis.sub_scores?.[key] ?? 5));
 }
 
 /** Normalised key used to merge the same posting found on several sources. */
