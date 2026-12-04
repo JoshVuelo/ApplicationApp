@@ -31,7 +31,7 @@ export function useProfile() {
 }
 
 const JOB_COLUMNS =
-  "id, source, source_id, url, title, company, location, description, posted_at, status, score_status, analysis, score_error, created_at";
+  "id, source, sources, source_id, url, title, company, location, description, posted_at, status, score_status, analysis, score_error, created_at";
 
 export function useJobs() {
   const [jobs, setJobs] = useState<Job[]>([]);

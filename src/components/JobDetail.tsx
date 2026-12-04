@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { callFunction } from "../lib/supabase";
 import { loadApplication, saveApplication, type ApplicationDocs, type Job, type Profile } from "../lib/data";
-import { HOURS_LABEL, LANG_LABEL, WORK_MODE_LABEL, daysAgo, scoreClass, sourceLabel } from "../lib/format";
+import { HOURS_LABEL, LANG_LABEL, WORK_MODE_LABEL, daysAgo, scoreClass } from "../lib/format";
 import { letterHtml } from "../templates/letter";
 import { cvHtml } from "../templates/cv";
 import { printHtml } from "../lib/pdf";
+import { PlatformTags } from "./PlatformTags";
 
 interface Props {
   job: Job;
@@ -66,7 +67,8 @@ export function JobDetail({ job, profile, score, onClose, onStatus, onUpdated }:
         <div>
           <h2>{job.title}</h2>
           <div className="job-meta">
-            {job.company} · {job.location} · {daysAgo(job.posted_at)} · {sourceLabel(job.source)}
+            {job.company} · {job.location} · {daysAgo(job.posted_at)}
+            <PlatformTags job={job} />
           </div>
         </div>
         <button className="icon" onClick={onClose} title="Close">

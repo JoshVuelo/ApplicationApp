@@ -33,10 +33,32 @@ export function scoreClass(score: number | null): string {
   return "score low";
 }
 
+/** Platforms a job was found on, first-found first. */
+export function jobSources(job: { source: string; sources?: string[] | null }): string[] {
+  return job.sources?.length ? job.sources : [job.source];
+}
+
+/** Platform group used for tags and the filter (company boards grouped as "Company site"). */
+export function platformOf(source: string): string {
+  if (/^(greenhouse|lever|personio):/.test(source)) return "Company site";
+  if (source.startsWith("manual:")) {
+    const host = source.slice(7);
+    if (/linkedin/.test(host)) return "LinkedIn";
+    if (/xing/.test(host)) return "Xing";
+    if (/indeed/.test(host)) return "Indeed";
+    if (/stepstone/.test(host)) return "StepStone";
+    if (/facebook/.test(host)) return "Facebook";
+    return "Imported";
+  }
+  return sourceLabel(source);
+}
+
 export function sourceLabel(source: string): string {
   if (source === "bundesagentur") return "Arbeitsagentur";
   if (source === "linkedin") return "LinkedIn";
   if (source === "indeed") return "Indeed";
+  if (source === "arbeitnow") return "Arbeitnow";
+  if (source === "adzuna") return "Adzuna";
   if (source.startsWith("manual:")) return source.slice(7);
   return source.replace(/^(greenhouse|lever|personio):/, "");
 }

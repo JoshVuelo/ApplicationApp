@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { callFunction } from "../lib/supabase";
 import { useJobs, useProfile, type Job } from "../lib/data";
 import { fitScore } from "../../supabase/functions/_shared/scoring.ts";
-import { HOURS_LABEL, LANG_LABEL, WORK_MODE_LABEL, daysAgo, scoreClass, sourceLabel } from "../lib/format";
+import { HOURS_LABEL, LANG_LABEL, WORK_MODE_LABEL, daysAgo, jobSources, platformOf, scoreClass, sourceLabel } from "../lib/format";
 import { JobDetail } from "./JobDetail";
+import { PlatformTags } from "./PlatformTags";
 import { ImportJob } from "./ImportJob";
 
 type StatusTab = "new" | "saved" | "applied" | "discarded";
@@ -23,6 +24,7 @@ export function Dashboard() {
   const [minScore, setMinScore] = useState(0);
   const [workMode, setWorkMode] = useState("any");
   const [hours, setHours] = useState("any");
+  const [platform, setPlatform] = useState("any");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
@@ -39,6 +41,7 @@ export function Dashboard() {
         if (minScore > 0 && (score ?? 0) < minScore) return false;
         if (workMode !== "any" && job.analysis?.work_mode !== workMode) return false;
         if (hours !== "any" && job.analysis?.hours !== hours && job.analysis?.hours !== "both") return false;
+        if (platform !== "any" && !jobSources(job).some((s) => platformOf(s) === platform)) return false;
         if (q && !`${job.title} ${job.company} ${job.location} ${job.analysis?.industry ?? ""}`.toLowerCase().includes(q))
           return false;
         return true;
@@ -48,13 +51,17 @@ export function Dashboard() {
           ? (b.score ?? -1) - (a.score ?? -1)
           : Date.parse(b.job.posted_at ?? b.job.created_at) - Date.parse(a.job.posted_at ?? a.job.created_at),
       );
-  }, [jobs, weights, tab, minScore, workMode, hours, query, sort]);
+  }, [jobs, weights, tab, minScore, workMode, hours, platform, query, sort]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { new: 0, saved: 0, applied: 0, discarded: 0 };
     for (const j of jobs) c[j.status]++;
     return c;
   }, [jobs]);
+  const platforms = useMemo(
+    () => [...new Set(jobs.flatMap((j) => jobSources(j).map(platformOf)))].sort(),
+    [jobs],
+  );
   const pending = jobs.filter((j) => j.score_status === "pending").length;
   const selected = jobs.find((j) => j.id === selectedId) ?? null;
 
@@ -127,6 +134,14 @@ export function Dashboard() {
           <option value="full_time">Full-time</option>
           <option value="part_time">Part-time</option>
         </select>
+        <select value={platform} onChange={(e) => setPlatform(e.target.value)}>
+          <option value="any">Any platform</option>
+          {platforms.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
         <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
           <option value="score">Best fit first</option>
           <option value="date">Newest first</option>
@@ -192,7 +207,8 @@ function JobRow(props: { job: Job; score: number | null; active: boolean; onOpen
       <div className="job-main">
         <div className="job-title">{job.title}</div>
         <div className="job-meta">
-          {job.company} · {job.location} · {daysAgo(job.posted_at)} · <span className="src">{sourceLabel(job.source)}</span>
+          {job.company} · {job.location} · {daysAgo(job.posted_at)}
+          <PlatformTags job={job} />
         </div>
         {a && (
           <>

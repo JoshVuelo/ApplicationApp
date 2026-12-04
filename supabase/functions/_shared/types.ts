@@ -113,6 +113,8 @@ export type JobStatus = "new" | "saved" | "discarded" | "applied";
 export interface Job {
   id: string;
   source: string;
+  /** Every platform the job was found on (merged duplicates). */
+  sources?: string[];
   source_id: string;
   url: string;
   title: string;
