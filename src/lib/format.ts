@@ -35,6 +35,8 @@ export function scoreClass(score: number | null): string {
 
 export function sourceLabel(source: string): string {
   if (source === "bundesagentur") return "Arbeitsagentur";
+  if (source === "linkedin") return "LinkedIn";
+  if (source === "indeed") return "Indeed";
   if (source.startsWith("manual:")) return source.slice(7);
   return source.replace(/^(greenhouse|lever|personio):/, "");
 }

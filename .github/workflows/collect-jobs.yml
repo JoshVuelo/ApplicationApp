@@ -1,0 +1,31 @@
+name: Collect Indeed and LinkedIn jobs
+on:
+  schedule:
+    - cron: "30 4 * * *" # daily at 04:30 UTC (05:30 Frankfurt in winter)
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: "LinkedIn: fetch the last 30 days instead of the last 24 hours"
+        type: boolean
+        default: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: https://ccakwnhxlmgseopjoryn.supabase.co
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install python-jobspy
+      - name: Indeed (JobSpy)
+        run: python scripts/collect_indeed.py
+      - name: LinkedIn (Apify)
+        if: ${{ !cancelled() }}
+        run: python scripts/collect_linkedin.py
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          BACKFILL: ${{ inputs.backfill }}

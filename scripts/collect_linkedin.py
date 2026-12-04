@@ -1,0 +1,69 @@
+"""Daily LinkedIn collector: runs the Apify actor practicaltools/linkedin-jobs once per
+dashboard search term and sends the jobs to the dashboard's ingest-jobs route.
+
+Env: SUPABASE_URL, CRON_SECRET, APIFY_TOKEN, BACKFILL ("true" = last 30 days instead of 24h).
+Cost: about $0.002 per job with description (Apify free plan includes $5/month).
+"""
+import json
+import os
+import sys
+import urllib.request
+
+ACTOR = "practicaltools~linkedin-jobs"
+PAGES_PER_TERM = 3  # 10 jobs per page, so at most 30 jobs per term per run
+
+
+def ingest_url():
+    return os.environ["SUPABASE_URL"].rstrip("/") + "/functions/v1/api/ingest-jobs"
+
+
+def http(url, method="GET", body=None, headers=None, timeout=120):
+    req = urllib.request.Request(url, method=method, headers={"Content-Type": "application/json", **(headers or {})},
+                                 data=json.dumps(body).encode() if body is not None else None)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def main():
+    token = os.environ.get("APIFY_TOKEN")
+    if not token:
+        print("APIFY_TOKEN not set; skipping LinkedIn.")
+        return
+    cron = {"x-cron-secret": os.environ["CRON_SECRET"]}
+    s = http(ingest_url(), headers=cron)["search"]
+    backfill = os.environ.get("BACKFILL", "").lower() == "true"
+    miles = min(100, max(5, round(s.get("radiusKm", 30) / 1.609)))
+    run_url = f"https://api.apify.com/v2/acts/{ACTOR}/run-sync-get-dataset-items?token={token}&timeout=280"
+
+    jobs, seen = [], set()
+    for term in s.get("keywords") or []:
+        actor_input = {
+            "keywords": term,
+            "location": "Frankfurt am Main, Hesse, Germany",
+            "distance": miles,
+            "timePosted": "r2592000" if backfill else "r86400",
+            "sortBy": "DD",
+            "maxPages": PAGES_PER_TERM,
+            "fetchDescription": True,
+        }
+        try:
+            items = http(run_url, "POST", actor_input, timeout=300)
+        except Exception as e:  # one failing term shouldn't stop the rest
+            print(f"{term!r}: ERROR {e!r}", file=sys.stderr)
+            continue
+        print(f"{term!r}: {len(items)} jobs")
+        for j in items:
+            jid = str(j.get("jobId") or "")
+            if not jid or jid in seen:
+                continue
+            seen.add(jid)
+            jobs.append({
+                "source": "linkedin", "source_id": jid, "url": j.get("url") or f"https://www.linkedin.com/jobs/view/{jid}",
+                "title": j.get("title") or "", "company": j.get("company") or "", "location": j.get("location") or "",
+                "description": j.get("description") or "", "posted_at": j.get("datePosted") or None,
+            })
+    print(json.dumps(http(ingest_url(), "POST", {"jobs": jobs}, headers=cron)))
+
+
+if __name__ == "__main__":
+    main()

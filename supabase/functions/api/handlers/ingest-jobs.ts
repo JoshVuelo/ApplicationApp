@@ -1,11 +1,11 @@
-// Receives jobs collected outside Supabase (the daily JobSpy GitHub Action for Indeed).
+// Receives jobs collected outside Supabase (the daily GitHub Action: Indeed via JobSpy, LinkedIn via Apify).
 // GET returns the search settings so the collector uses the same terms as the dashboard.
 import type { Handler } from "../../_shared/supabase.ts";
 import { json, loadProfile } from "../../_shared/supabase.ts";
 import { isFrankfurtArea, type RawJob } from "../../_shared/sources.ts";
 import { storeJobs } from "../../_shared/store.ts";
 
-const ALLOWED_SOURCES = /^(indeed|jobspy:[a-z]+)$/;
+const ALLOWED_SOURCES = /^(indeed|linkedin|jobspy:[a-z]+)$/;
 
 export const handler: Handler = async (req, db) => {
   const profile = await loadProfile(db);
