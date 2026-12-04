@@ -6,6 +6,7 @@ import { handler as scoreJobs } from "./handlers/score-jobs.ts";
 import { handler as generateApplication } from "./handlers/generate-application.ts";
 import { handler as importJob } from "./handlers/import-job.ts";
 import { handler as parseCv } from "./handlers/parse-cv.ts";
+import { handler as ingestJobs } from "./handlers/ingest-jobs.ts";
 
 const routes: Record<string, Handler> = {
   "collect-jobs": collectJobs,
@@ -13,6 +14,7 @@ const routes: Record<string, Handler> = {
   "generate-application": generateApplication,
   "import-job": importJob,
   "parse-cv": parseCv,
+  "ingest-jobs": ingestJobs,
 };
 
 serve(async (req, db) => {
