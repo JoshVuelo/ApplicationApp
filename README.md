@@ -67,3 +67,19 @@ npx deno check supabase/functions/api/index.ts
 ## Matching the Adobe design
 
 The letter and CV layouts live in `src/templates/letter.ts` and `src/templates/cv.ts`, with fonts and colours in `src/templates/shared.ts`. They are placeholders until they are matched to PDF exports of the InDesign/Illustrator originals.
+
+## Apply with Claude (Windows + Edge)
+
+Fills a job portal's application form in Edge from her master profile, uploads her CV and a cover letter, and **stops before Submit** so Josh can review and press Submit himself.
+
+Pieces:
+- **Master profile** and **cover letter template**: Settings > "Apply automation" (stored in `profile.candidate.applyProfile` / `letterTemplate`, not in the repo, because they hold personal data). Values starting with `TODO` are gaps; Claude asks instead of guessing.
+- **Files**: her CV PDF (uploaded unchanged) and the *letter base* PDF (her letter design with only the header, made with `python3 scripts/make_letter_base.py "Cover letter.pdf" letter-base.pdf`). Both are uploaded on the Settings page into the private Storage bucket `application-files` via the `apply-files` Edge Function.
+- **Cover letter**: the template with only `{{company}}`, `{{role}}` and `{{salutation_name}}` swapped, drawn onto the letter base in the browser with pdf-lib (`src/lib/applyLetter.ts`, fonts in `public/fonts`). A letter from "Write tailored letter" can be used instead.
+- **Skill**: `skills/apply-job/SKILL.md`, saved as a Claude skill in Josh's account so Claude Desktop uses it.
+
+Flow: job > **Apply with Claude** > **Prepare application** > check the letter PDF > **Copy message for Claude** > paste into Claude Desktop (Claude in Chrome connected to Edge) > Claude fills the form and stops > review, Submit > **I submitted it: mark as applied**.
+
+The file links in the message are signed Storage URLs valid for 3 hours; the skill fetches them inside the portal page and attaches them to the file inputs.
+
+Deploy the function: `supabase functions deploy apply-files --project-ref <ref>` (no secrets needed; it creates the bucket on first use).

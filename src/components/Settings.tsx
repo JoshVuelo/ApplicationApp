@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { callFunction, supabase } from "../lib/supabase";
 import { useProfile, type Profile } from "../lib/data";
 import { CRITERIA_KEYS } from "../../supabase/functions/_shared/scoring.ts";
-import type { GermanLevel, Hours, StructuredCv, WorkMode } from "../../supabase/functions/_shared/types.ts";
+import type { ApplyProfile, GermanLevel, Hours, LetterTemplate, StructuredCv, WorkMode } from "../../supabase/functions/_shared/types.ts";
+import { profileGaps } from "../lib/applyLetter";
 import { cvHtml } from "../templates/cv";
 import { printHtml } from "../lib/pdf";
 
@@ -289,7 +290,104 @@ export function Settings() {
           <textarea className="mono" rows={18} value={cvJson} onChange={(e) => setCvJson(e.target.value)} />
         </details>
       </section>
+
+      <ApplySettings candidate={p.candidate} onChange={setCandidate} />
     </div>
+  );
+}
+
+/** Master profile, letter template and the two PDFs the apply-job skill uploads. */
+function ApplySettings({
+  candidate,
+  onChange,
+}: {
+  candidate: Profile["candidate"];
+  onChange: (patch: Partial<Profile["candidate"]>) => void;
+}) {
+  const [files, setFiles] = useState<{ cv: string | null; letter_base: string | null } | null>(null);
+  const [msg, setMsg] = useState("");
+  const gaps = candidate.applyProfile ? profileGaps(candidate.applyProfile) : [];
+
+  useEffect(() => {
+    callFunction<{ cv: string | null; letter_base: string | null }>("apply-files", { action: "status" })
+      .then(setFiles)
+      .catch((e) => setMsg(String(e instanceof Error ? e.message : e)));
+  }, []);
+
+  async function upload(kind: "cv" | "letter_base", file: File | undefined) {
+    if (!file) return;
+    setMsg("Uploading…");
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      await callFunction("apply-files", { action: "upload", kind, pdf: btoa(bin) });
+      setFiles(await callFunction("apply-files", { action: "status" }));
+      setMsg("Uploaded.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  const when = (d: string | null | undefined) => (d ? `uploaded ${new Date(d).toLocaleDateString("en-GB")}` : "missing");
+
+  return (
+    <section className="card">
+      <h2>Apply automation</h2>
+      <p className="muted">
+        Used by "Apply with Claude": Claude fills job portals in Edge from this profile, uploads these files and stops
+        before Submit. Fields starting with TODO are gaps; Claude asks you when a form needs one.
+      </p>
+      <div className="file-row">
+        <strong>CV PDF</strong> <span className="muted">({when(files?.cv)}, uploaded unchanged)</span>
+        <input type="file" accept="application/pdf" onChange={(e) => upload("cv", e.target.files?.[0])} />
+      </div>
+      <div className="file-row">
+        <strong>Letter base PDF</strong>{" "}
+        <span className="muted">({when(files?.letter_base)}, her letter design with header only, from scripts/make_letter_base.py)</span>
+        <input type="file" accept="application/pdf" onChange={(e) => upload("letter_base", e.target.files?.[0])} />
+      </div>
+      {msg && <p className="muted">{msg}</p>}
+      <JsonField
+        label={`Master profile${gaps.length ? ` (${gaps.length} TODO gaps: ${gaps.slice(0, 6).join(", ")}${gaps.length > 6 ? ", …" : ""})` : ""}`}
+        value={candidate.applyProfile}
+        onChange={(v) => onChange({ applyProfile: v as ApplyProfile })}
+        rows={22}
+      />
+      <JsonField
+        label="Cover letter template ({{company}}, {{role}} and {{salutation_name}} change per job)"
+        value={candidate.letterTemplate}
+        onChange={(v) => onChange({ letterTemplate: v as LetterTemplate })}
+        rows={14}
+      />
+    </section>
+  );
+}
+
+function JsonField({ label, value, onChange, rows }: { label: string; value: unknown; onChange: (v: unknown) => void; rows: number }) {
+  const [text, setText] = useState(() => (value ? JSON.stringify(value, null, 2) : ""));
+  const [bad, setBad] = useState(false);
+  return (
+    <details>
+      <summary>
+        {label}
+        {bad && <span className="error"> (invalid JSON, not saved)</span>}
+      </summary>
+      <textarea
+        className="mono"
+        rows={rows}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          try {
+            onChange(JSON.parse(e.target.value));
+            setBad(false);
+          } catch {
+            setBad(true);
+          }
+        }}
+      />
+    </details>
   );
 }
 

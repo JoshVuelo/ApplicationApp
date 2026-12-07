@@ -155,3 +155,13 @@ summary { cursor: pointer; color: var(--accent); }
 .platform[data-platform="Arbeitnow"] { background: #e7f5ee; color: #1d7a4a; }
 .platform[data-platform="Arbeitsagentur"] { background: #fdeceb; color: #b3261e; }
 .platform[data-platform="Company site"] { background: #f2ecfa; color: #6a3fb0; }
+
+/* Apply with Claude */
+.apply-panel { flex-basis: 100%; margin: 4px 0 0; padding: 14px; }
+.apply-panel h3 { margin: 0 0 4px; }
+.apply-vars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.apply-vars label { display: flex; flex-direction: column; font-size: 12px; gap: 2px; }
+.apply-steps { padding-left: 18px; line-height: 1.8; }
+.apply-panel textarea { width: 100%; }
+.tag.applied, .detail-actions .tag { align-self: center; }
+.file-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }

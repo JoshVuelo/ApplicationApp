@@ -6,6 +6,7 @@ import { letterHtml } from "../templates/letter";
 import { cvHtml } from "../templates/cv";
 import { printHtml } from "../lib/pdf";
 import { PlatformTags } from "./PlatformTags";
+import { ApplyPanel } from "./ApplyPanel";
 
 interface Props {
   job: Job;
@@ -38,7 +39,8 @@ export function JobDetail({ job, profile, score, onClose, onStatus, onUpdated }:
         instructions: instructions.trim() || undefined,
       });
       setDocs(application);
-      onUpdated({ ...job, status: "applied" });
+      // The api marks the job applied when it writes a letter; keep the old status until she confirms she submitted.
+      if (job.status !== "applied") onStatus(job.status);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -88,9 +90,14 @@ export function JobDetail({ job, profile, score, onClose, onStatus, onUpdated }:
         ) : (
           <button onClick={() => onStatus("new")}>Restore</button>
         )}
-        <button className="primary" onClick={apply} disabled={!!busy}>
-          {docs ? "Rewrite application" : "Apply: write cover letter"}
+        <button onClick={apply} disabled={!!busy} title="Claude writes a new letter for this job in her voice">
+          {docs ? "Rewrite tailored letter" : "Write tailored letter"}
         </button>
+        {job.status === "applied" ? (
+          <span className="tag">Applied</span>
+        ) : (
+          <ApplyPanel job={job} profile={profile} docs={docs} onApplied={() => onStatus("applied")} />
+        )}
       </div>
       <input
         className="instructions"
