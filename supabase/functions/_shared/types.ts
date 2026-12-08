@@ -84,6 +84,10 @@ export interface Profile {
     /** Data URLs for the header photo and the small flags under it. */
     photo?: string;
     flags?: string[];
+    /** Master profile the apply skill fills application forms from. */
+    applyProfile?: ApplyProfile;
+    /** Cover letter template for the apply flow. {{company}}, {{role}} and {{salutation_name}} are replaced per job. */
+    letterTemplate?: LetterTemplate;
   };
   criteria: Criteria;
   search: SearchSettings;
@@ -142,4 +146,79 @@ export interface ApplicationDocs {
   cover_letter: CoverLetter;
   cv: StructuredCv | null; // null = original CV is fine
   cv_changes: string[];
+}
+
+/** A cover letter with placeholders. Only {{company}}, {{role}} and {{salutation_name}} change per job. */
+export interface LetterTemplate {
+  subject: string;
+  salutation: string;
+  paragraphs: string[];
+  closing: string;
+}
+
+/**
+ * Everything application forms ask for. Values marked "TODO: ..." are gaps for Josh to fill;
+ * the apply skill asks instead of guessing when it meets one.
+ */
+export interface ApplyProfile {
+  personal: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    street: string;
+    postalCode: string;
+    city: string;
+    country: string;
+    dateOfBirth: string;
+    placeOfBirth: string;
+    citizenship: string[];
+    gender: string;
+    salutation: string;
+    linkedin: string;
+    website: string;
+  };
+  workAuthorization: {
+    summary: string;
+    needsSponsorship: boolean;
+    permitType: string;
+    permitValidUntil: string;
+  };
+  availability: {
+    noticePeriod: string;
+    earliestStart: string;
+    willingToRelocate: string;
+    commute: string;
+    travel: string;
+  };
+  salary: { expectationEurGross: string; howToAnswer: string };
+  languages: { language: string; level: string; certificate?: string }[];
+  experience: {
+    title: string;
+    company: string;
+    location: string;
+    country: string;
+    start: string;
+    end: string;
+    current: boolean;
+    description: string;
+  }[];
+  education: {
+    institution: string;
+    degree: string;
+    field: string;
+    location: string;
+    start: string;
+    end: string;
+    completed: boolean;
+    grade: string;
+  }[];
+  skills: string[];
+  certificates: { name: string; issuer: string; year: string }[];
+  /** Ready answers for recurring questions, keyed by topic. */
+  standardAnswers: Record<string, string>;
+  /** Diversity / EEO questions: what to choose. */
+  voluntaryDisclosures: Record<string, string>;
+  /** Where she heard about the job, default for "How did you find us?" */
+  defaultSource: string;
 }

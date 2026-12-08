@@ -19,7 +19,7 @@ A private web dashboard (Chrome and Safari, Mac and Windows) that:
 
 ## Architecture
 
-- `src/`: React + Vite single-page app, deployable to Netlify (or any static host).
+- `src/`: React + Vite single-page app, hosted on Cloudflare Workers (static assets, `wrangler.jsonc`); works on any static host.
 - `supabase/migrations/`: Postgres schema with row-level security, plus the daily `pg_cron` schedule.
 - `supabase/functions/api/`: one Edge Function (Deno) with a route per task, `POST /functions/v1/api/<route>`:
   - `collect-jobs`: fetches all sources, de-duplicates, stores, starts scoring.
@@ -49,7 +49,7 @@ A private web dashboard (Chrome and Safari, Mac and Windows) that:
    select vault.create_secret('https://<ref>.supabase.co', 'project_url');
    select vault.create_secret(encode(extensions.gen_random_bytes(24), 'hex'), 'cron_secret');
    ```
-6. **Dashboard**: on Netlify, import this repo and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase > Project Settings > API, publishable key). Build settings come from `netlify.toml`.
+6. **Dashboard**: in Cloudflare, Workers & Pages > Create > Import a repository, pick this repo. Build command `npm run build`, deploy command `npx wrangler deploy`. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public publishable key) come from `.env.production`; SPA fallback and headers come from `wrangler.jsonc` and `public/_headers`. Manual deploy: `npm run deploy` after `npx wrangler login`. `netlify.toml` is legacy and can be deleted once the Netlify site is retired.
 7. Sign in, open **Profile & criteria**, paste her CV, click **Structure CV for the PDF template**, set criteria and search terms, **Save**. Then **Find new jobs** on the Jobs page.
 
 Verify: after step 7, the Jobs page shows new jobs within a minute, and scores appear as the background scoring finishes (use **Score N waiting** to speed it up).
@@ -67,3 +67,19 @@ npx deno check supabase/functions/api/index.ts
 ## Matching the Adobe design
 
 The letter and CV layouts live in `src/templates/letter.ts` and `src/templates/cv.ts`, with fonts and colours in `src/templates/shared.ts`. They are placeholders until they are matched to PDF exports of the InDesign/Illustrator originals.
+
+## Apply with Claude (Windows + Edge)
+
+Fills a job portal's application form in Edge from her master profile, uploads her CV and a cover letter, and **stops before Submit** so Josh can review and press Submit himself.
+
+Pieces:
+- **Master profile** and **cover letter template**: Settings > "Apply automation" (stored in `profile.candidate.applyProfile` / `letterTemplate`, not in the repo, because they hold personal data). Values starting with `TODO` are gaps; Claude asks instead of guessing.
+- **Files**: her CV PDF (uploaded unchanged) and the *letter base* PDF (her letter design with only the header, made with `python3 scripts/make_letter_base.py "Cover letter.pdf" letter-base.pdf`). Both are uploaded on the Settings page into the private Storage bucket `application-files` via the `apply-files` Edge Function.
+- **Cover letter**: the template with only `{{company}}`, `{{role}}` and `{{salutation_name}}` swapped, drawn onto the letter base in the browser with pdf-lib (`src/lib/applyLetter.ts`, fonts in `public/fonts`). A letter from "Write tailored letter" can be used instead.
+- **Skill**: `skills/apply-job/SKILL.md`, saved as a Claude skill in Josh's account so Claude Desktop uses it.
+
+Flow: job > **Apply with Claude** > **Prepare application** > check the letter PDF > **Copy message for Claude** > paste into Claude Desktop (Claude in Chrome connected to Edge) > Claude fills the form and stops > review, Submit > **I submitted it: mark as applied**.
+
+The file links in the message are signed Storage URLs valid for 3 hours; the skill fetches them inside the portal page and attaches them to the file inputs.
+
+Deploy the function: `supabase functions deploy apply-files --project-ref <ref>` (no secrets needed; it creates the bucket on first use).
