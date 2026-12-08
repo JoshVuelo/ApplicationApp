@@ -1,4 +1,4 @@
-// Cloudflare Workers static-assets config for the dashboard (replaces netlify.toml).
+// Cloudflare Workers static-assets config for the dashboard.
 // Workers Builds: build command `npm run build`, deploy command `npx wrangler deploy`.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
@@ -6,7 +6,9 @@
   "compatibility_date": "2026-12-08",
   "assets": {
     "directory": "./dist",
-    // SPA fallback: unknown paths serve index.html (was the /* -> /index.html 200 redirect on Netlify).
+    // SPA fallback: unknown paths serve index.html.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Needed for branch/PR preview builds, which run `wrangler preview`.
+  "previews": {}
 }

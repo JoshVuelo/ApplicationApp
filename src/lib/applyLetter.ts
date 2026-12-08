@@ -155,8 +155,8 @@ export function profileGaps(p: unknown, path = ""): string[] {
 export interface ApplyPromptInput {
   job: Pick<Job, "id" | "title" | "company" | "url" | "source" | "sources" | "location">;
   profile: ApplyProfile;
-  files: { cv: string; letter: string; expires_at: string };
-  fileNames: { cv: string; letter: string };
+  files: { cv: string; letter: string; references?: string | null; expires_at: string };
+  fileNames: { cv: string; letter: string; references?: string };
   letter: CoverLetter;
 }
 
@@ -179,7 +179,7 @@ FILES (private links, valid until ${new Date(files.expires_at).toLocaleString("e
   ${files.cv}
 - Cover letter ("${letter.subject}"): ${fileNames.letter}
   ${files.letter}
-
+${files.references ? `- References / letter of recommendation: ${fileNames.references ?? "References.pdf"}\n  ${files.references}\n  (upload it wherever the portal has a references, recommendation or "other documents" field)\n` : ""}
 COVER LETTER TEXT (for portals that want it pasted instead of uploaded)
 ${[letter.salutation, ...letter.paragraphs, letter.closing, profile.personal.firstName + " " + profile.personal.lastName].join("\n\n")}
 ${gaps.length ? `\nPROFILE GAPS (ask me if a form needs one of these): ${gaps.join(", ")}\n` : ""}

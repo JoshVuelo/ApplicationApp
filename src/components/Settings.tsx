@@ -304,17 +304,17 @@ function ApplySettings({
   candidate: Profile["candidate"];
   onChange: (patch: Partial<Profile["candidate"]>) => void;
 }) {
-  const [files, setFiles] = useState<{ cv: string | null; letter_base: string | null } | null>(null);
+  const [files, setFiles] = useState<{ cv: string | null; letter_base: string | null; references: string | null } | null>(null);
   const [msg, setMsg] = useState("");
   const gaps = candidate.applyProfile ? profileGaps(candidate.applyProfile) : [];
 
   useEffect(() => {
-    callFunction<{ cv: string | null; letter_base: string | null }>("apply-files", { action: "status" })
+    callFunction<{ cv: string | null; letter_base: string | null; references: string | null }>("apply-files", { action: "status" })
       .then(setFiles)
       .catch((e) => setMsg(String(e instanceof Error ? e.message : e)));
   }, []);
 
-  async function upload(kind: "cv" | "letter_base", file: File | undefined) {
+  async function upload(kind: "cv" | "letter_base" | "references", file: File | undefined) {
     if (!file) return;
     setMsg("Uploading…");
     try {
@@ -346,6 +346,11 @@ function ApplySettings({
         <strong>Letter base PDF</strong>{" "}
         <span className="muted">({when(files?.letter_base)}, her letter design with header only, from scripts/make_letter_base.py)</span>
         <input type="file" accept="application/pdf" onChange={(e) => upload("letter_base", e.target.files?.[0])} />
+      </div>
+      <div className="file-row">
+        <strong>References PDF</strong>{" "}
+        <span className="muted">({when(files?.references)}, letter of recommendation; uploaded to every application that has room for it)</span>
+        <input type="file" accept="application/pdf" onChange={(e) => upload("references", e.target.files?.[0])} />
       </div>
       {msg && <p className="muted">{msg}</p>}
       <JsonField

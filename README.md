@@ -49,7 +49,7 @@ A private web dashboard (Chrome and Safari, Mac and Windows) that:
    select vault.create_secret('https://<ref>.supabase.co', 'project_url');
    select vault.create_secret(encode(extensions.gen_random_bytes(24), 'hex'), 'cron_secret');
    ```
-6. **Dashboard**: in Cloudflare, Workers & Pages > Create > Import a repository, pick this repo. Build command `npm run build`, deploy command `npx wrangler deploy`. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public publishable key) come from `.env.production`; SPA fallback and headers come from `wrangler.jsonc` and `public/_headers`. Manual deploy: `npm run deploy` after `npx wrangler login`. `netlify.toml` is legacy and can be deleted once the Netlify site is retired.
+6. **Dashboard**: in Cloudflare, Workers & Pages > Create > Import a repository, pick this repo. Build command `npm run build`, deploy command `npx wrangler deploy`. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public publishable key) come from `.env.production`; SPA fallback and headers come from `wrangler.jsonc` and `public/_headers`. Manual deploy: `npm run deploy` after `npx wrangler login`.
 7. Sign in, open **Profile & criteria**, paste her CV, click **Structure CV for the PDF template**, set criteria and search terms, **Save**. Then **Find new jobs** on the Jobs page.
 
 Verify: after step 7, the Jobs page shows new jobs within a minute, and scores appear as the background scoring finishes (use **Score N waiting** to speed it up).
