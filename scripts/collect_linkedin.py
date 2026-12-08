@@ -2,9 +2,10 @@
 dashboard search term and sends the jobs to the dashboard's ingest-jobs route.
 
 Env: SUPABASE_URL, CRON_SECRET, APIFY_TOKEN, BACKFILL ("true" = last 30 days instead of 24h).
-Cost: about $0.002 per job with description. Apify's free plan includes $5/month, about
-2,500 jobs, so each run is capped at LINKEDIN_DAILY_JOBS (default 75 = ~$4.50/month).
-Search terms rotate day by day so every term still gets searched regularly.
+Cost: about $0.002 per job with description. Each run is capped at LINKEDIN_DAILY_JOBS
+(default 180 = every term daily, ~$11/month; Apify's free plan covers $5 of that).
+If the cap covers every term, each term is searched daily over the last 24 hours;
+otherwise terms rotate day by day and look back a week.
 """
 import json
 import os
@@ -13,7 +14,7 @@ import datetime
 import urllib.request
 
 ACTOR = "practicaltools~linkedin-jobs"
-DAILY_JOBS = int(os.environ.get("LINKEDIN_DAILY_JOBS") or 75)  # the actor returns 10 jobs per page
+DAILY_JOBS = int(os.environ.get("LINKEDIN_DAILY_JOBS") or 180)  # the actor returns 10 jobs per page
 
 
 def ingest_url():
@@ -40,7 +41,8 @@ def main():
 
     terms = s.get("keywords") or []
     pages = max(1, DAILY_JOBS // 10)
-    if backfill:
+    daily_all = pages >= len(terms)
+    if backfill or daily_all:
         todays = terms  # one-off: every term, 1 page each
     else:  # rotate: `pages` terms per day, 1 page (10 newest jobs) each
         start = (datetime.date.today().toordinal() * pages) % max(1, len(terms))
@@ -51,8 +53,8 @@ def main():
             "keywords": term,
             "location": "Frankfurt am Main, Hesse, Germany",
             "distance": miles,
-            # A term comes round every few days, so look back a week; known jobs are merged.
-            "timePosted": "r2592000" if backfill else "r604800",
+            # Every term daily: last 24h. Rotating: a term comes round every few days, so a week.
+            "timePosted": "r2592000" if backfill else ("r86400" if daily_all else "r604800"),
             # Entry, associate and mid-senior only: no internships, directors or executives.
             "experienceLevel": ["2", "3", "4"],
             "sortBy": "DD",
