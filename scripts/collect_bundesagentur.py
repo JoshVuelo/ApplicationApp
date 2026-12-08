@@ -16,7 +16,7 @@ import urllib.request
 BASE = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service"
 SEARCH_PATHS = ["/pc/v6/jobs", "/pc/v4/app/jobs", "/pc/v4/jobs"]
 DETAIL_PATHS = ["/pc/v4/jobdetails/{}", "/pc/v3/jobdetails/{}"]
-MAX_DETAILS = 200  # per run, to stay polite
+MAX_DETAILS = 400  # per run; the first run can be large, later runs only see new jobs
 HEADERS = {"X-API-Key": "jobboerse-jobsuche", "Accept": "application/json"}
 
 INGEST = os.environ["SUPABASE_URL"].rstrip("/") + "/functions/v1/api/ingest-jobs"
