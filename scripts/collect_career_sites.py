@@ -14,6 +14,9 @@ import sys
 import urllib.request
 
 FC = "https://api.firecrawl.dev/v2"
+if not os.environ.get("FIRECRAWL_API_KEY", "").startswith("fc-"):
+    sys.exit("FIRECRAWL_API_KEY is missing or not a Firecrawl key (they start with fc-). "
+             "Add it under GitHub > Settings > Secrets and variables > Actions.")
 FC_HEADERS = {"Authorization": f"Bearer {os.environ['FIRECRAWL_API_KEY']}", "Content-Type": "application/json"}
 MAX_DETAILS = int(os.environ.get("CAREER_MAX_DETAILS") or 60)
 MIN_CREDITS = int(os.environ.get("CAREER_MIN_CREDITS") or 100)  # keep a buffer for manual use
