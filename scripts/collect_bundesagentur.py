@@ -7,13 +7,14 @@ Env: SUPABASE_URL, CRON_SECRET. Docs: https://github.com/bundesAPI/jobsuche-api
 import base64
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.parse
 import urllib.request
 
 BASE = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service"
-SEARCH_PATHS = ["/pc/v4/jobs", "/pc/v4/app/jobs"]
+SEARCH_PATHS = ["/pc/v6/jobs", "/pc/v4/app/jobs", "/pc/v4/jobs"]
 DETAIL_PATHS = ["/pc/v4/jobdetails/{}", "/pc/v3/jobdetails/{}"]
 MAX_DETAILS = 200  # per run, to stay polite
 HEADERS = {"X-API-Key": "jobboerse-jobsuche", "Accept": "application/json"}
@@ -23,8 +24,16 @@ CRON = {"x-cron-secret": os.environ["CRON_SECRET"], "Content-Type": "application
 
 
 def get(url, headers):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
-        return json.load(r)
+    # The API gateway answers Python's urllib with 403 "No match found for request" but accepts curl,
+    # which is what the API's own docs use, so requests go through the curl binary.
+    args = ["curl", "-sS", "-m", "60", "-w", "\n%{http_code}"]
+    for k, v in headers.items():
+        args += ["-H", f"{k}: {v}"]
+    out = subprocess.run(args + [url], capture_output=True, text=True, check=True).stdout
+    body, _, status = out.rpartition("\n")
+    if status != "200":
+        raise RuntimeError(f"HTTP {status}: {body[:120]}")
+    return json.loads(body)
 
 
 def dashboard(method, body=None):

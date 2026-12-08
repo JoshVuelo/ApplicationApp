@@ -58,6 +58,7 @@ export function sourceLabel(source: string): string {
   if (source === "linkedin") return "LinkedIn";
   if (source === "indeed") return "Indeed";
   if (source === "google") return "Google Jobs";
+  if (source === "careersite") return "Company site";
   if (source === "arbeitnow") return "Arbeitnow";
   if (source === "adzuna") return "Adzuna";
   if (source.startsWith("manual:")) return source.slice(7);

@@ -1,4 +1,4 @@
-name: Collect jobs (Indeed, Google Jobs, Arbeitsagentur, LinkedIn)
+name: Collect jobs (Indeed, Arbeitsagentur, LinkedIn)
 on:
   schedule:
     - cron: "30 4 * * *" # daily at 04:30 UTC (05:30 Frankfurt in winter)
@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install python-jobspy
-      - name: Indeed and Google Jobs (JobSpy)
+      - name: Indeed (JobSpy)
         run: python scripts/collect_indeed.py
       - name: Arbeitsagentur
         if: ${{ !cancelled() }}

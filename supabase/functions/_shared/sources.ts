@@ -170,10 +170,13 @@ export async function fetchArbeitnow(s: SearchSettings): Promise<SourceResult> {
 }
 
 // ---------- Adzuna (aggregator; needs free API key) ----------
-export async function fetchAdzuna(s: SearchSettings): Promise<SourceResult | null> {
+export async function fetchAdzuna(s: SearchSettings): Promise<SourceResult> {
   const appId = Deno.env.get("ADZUNA_APP_ID");
   const appKey = Deno.env.get("ADZUNA_APP_KEY");
-  if (!appId || !appKey) return null;
+  if (!appId || !appKey) {
+    const missing = [!appId && "ADZUNA_APP_ID", !appKey && "ADZUNA_APP_KEY"].filter(Boolean).join(", ");
+    return { source: "adzuna", jobs: [], error: `Edge Function secret not set: ${missing}` };
+  }
   const jobs: RawJob[] = [];
   try {
     for (const term of s.keywords.length ? s.keywords : [""]) {

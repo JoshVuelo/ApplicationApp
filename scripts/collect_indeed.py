@@ -28,12 +28,10 @@ def text(v):
 
 
 SITES = {
-    # Google Jobs aggregates many boards (StepStone, Xing, company sites) that have no API of their own.
     "indeed": lambda term, s, miles: dict(site_name=["indeed"], search_term=term, country_indeed="germany", distance=miles,
                                           location=s.get("location", "Frankfurt am Main"), results_wanted=100,
                                           hours_old=int(s.get("days", 30)) * 24, description_format="markdown"),
-    "google": lambda term, s, miles: dict(site_name=["google"], results_wanted=30, description_format="markdown",
-                                          google_search_term=f"{term} jobs near {s.get('location', 'Frankfurt am Main')} since last week"),
+    # Google Jobs was tried on 2026-12-08: JobSpy got "no job data returned" for every term from GitHub's servers.
 }
 
 

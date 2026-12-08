@@ -1,0 +1,17 @@
+{
+  "_comment": "Career pages scraped weekly by scripts/collect_career_sites.py via Firecrawl. Each 'url' should be the company's job list, filtered to Frankfurt where the site allows. Add or remove entries freely; the weekly log shows how many jobs each one returned (0 usually means the URL needs fixing).",
+  "sites": [
+    {"company": "Deutsche Bank", "url": "https://careers.db.com/professionals/search-roles/#/professional/results/?country=Germany&city=Frankfurt"},
+    {"company": "Deutsche Börse", "url": "https://career.deutsche-boerse.com/go/Jobs-in-Frankfurt-am-MainEschborn/2734001/"},
+    {"company": "DZ BANK", "url": "https://jobs.dzbank.de/search/?q=&locationsearch=Frankfurt"},
+    {"company": "Commerzbank", "url": "https://jobs.commerzbank.com/"},
+    {"company": "European Central Bank", "url": "https://talent.ecb.europa.eu/careers/SearchJobs"},
+    {"company": "EIOPA", "url": "https://www.eiopa.europa.eu/about/working-eiopa/vacancies_en"},
+    {"company": "KfW", "url": "https://www.kfw.de/KfW-Konzern/Karriere/Stellenangebote/"},
+    {"company": "Helaba", "url": "https://www.helaba.com/de/karriere/stellenangebote/"},
+    {"company": "Fraport", "url": "https://www.fraport.com/de/karriere/jobs.html"},
+    {"company": "Lufthansa Group", "url": "https://apply.lufthansagroup.careers/index.php?ac=search_result&search_criterion_location=Frankfurt"},
+    {"company": "DWS", "url": "https://careers.db.com/professionals/search-roles/#/professional/results/?division=DWS&city=Frankfurt"},
+    {"company": "Frankfurter Sparkasse", "url": "https://www.sparkasse.de/jobboerse/frankfurter-sparkasse/karriere.html"}
+  ]
+}
