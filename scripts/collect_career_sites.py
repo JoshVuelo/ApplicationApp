@@ -14,10 +14,14 @@ import sys
 import urllib.request
 
 FC = "https://api.firecrawl.dev/v2"
-if not os.environ.get("FIRECRAWL_API_KEY", "").startswith("fc-"):
+_key = os.environ.get("FIRECRAWL_API_KEY", "").strip()
+if not _key.isascii() or "•" in _key or "*" in _key:
+    sys.exit("FIRECRAWL_API_KEY contains hidden characters (masked dots?). Copy the full key with Firecrawl's copy button "
+             "and save the GitHub secret again.")
+if not _key.startswith("fc-"):
     sys.exit("FIRECRAWL_API_KEY is missing or not a Firecrawl key (they start with fc-). "
              "Add it under GitHub > Settings > Secrets and variables > Actions.")
-FC_HEADERS = {"Authorization": f"Bearer {os.environ['FIRECRAWL_API_KEY']}", "Content-Type": "application/json"}
+FC_HEADERS = {"Authorization": f"Bearer {_key}", "Content-Type": "application/json"}
 MAX_DETAILS = int(os.environ.get("CAREER_MAX_DETAILS") or 60)
 MIN_CREDITS = int(os.environ.get("CAREER_MIN_CREDITS") or 100)  # keep a buffer for manual use
 SITES = json.loads((pathlib.Path(__file__).parent / "career_sites.json").read_text())["sites"]
