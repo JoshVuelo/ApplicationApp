@@ -88,6 +88,22 @@ def description(refnr):
     return ""
 
 
+def location_of(j, fallback):
+    """v4 has "arbeitsort" {plz, ort, region}; v6 is undocumented. Search already limits results to the area
+    (wo + umkreis), so when no place can be read the search location is used."""
+    places = []
+    for key, v in j.items():
+        if "ort" not in key.lower() or key.lower().startswith("sort"):
+            continue
+        for item in (v if isinstance(v, list) else [v]):
+            if isinstance(item, dict):
+                places.append(" ".join(str(item[k]) for k in ("plz", "ort", "region") if item.get(k)))
+            elif isinstance(item, str):
+                places.append(item)
+    text = ", ".join(p for p in places if p)
+    return text if text else fallback
+
+
 def main():
     s = dashboard("GET")["search"]
     jobs, seen = {}, set()
@@ -102,18 +118,26 @@ def main():
             print(f"{term!r}: ERROR {e!r}", file=sys.stderr)
             continue
         found, path = data
+        for page in (2, 3):  # up to 150 jobs per term
+            if len(found) < 50 * (page - 1):
+                break
+            more, _ = search({**params, "page": page})
+            if not more:
+                break
+            found += more
         print(f"{term!r}: {len(found)} jobs" + (f" ({path})" if path else ""))
+        if found and not jobs:
+            print(f"   first job fields: {sorted(found[0])}")
         for j in found:
             ref = j.get("refnr") or j.get("referenznummer")
             if not ref or ref in seen:
                 continue
             seen.add(ref)
-            ort = j.get("arbeitsort") or (j.get("arbeitsorte") or [{}])[0] or {}
             jobs[ref] = {
                 "source": "bundesagentur", "source_id": ref,
                 "url": j.get("externeUrl") or f"https://www.arbeitsagentur.de/jobsuche/jobdetail/{urllib.parse.quote(ref)}",
                 "title": j.get("titel") or j.get("stellenangebotsTitel") or j.get("beruf") or "", "company": j.get("arbeitgeber") or j.get("arbeitgeberName") or "",
-                "location": " ".join(str(x) for x in [ort.get("plz"), ort.get("ort"), ort.get("region")] if x),
+                "location": location_of(j, params["wo"]),
                 "description": "", "posted_at": j.get("aktuelleVeroeffentlichungsdatum") or None,
             }
         time.sleep(1)
