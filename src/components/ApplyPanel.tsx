@@ -77,7 +77,7 @@ export function ApplyPanel({ job, profile, docs, onApplied }: Props) {
       const pdf = await renderLetterPdf(letter, name, base, fonts);
 
       setBusy("Storing the files behind private links…");
-      const files = await callFunction<{ cv: string; letter: string; expires_at: string }>("apply-files", {
+      const files = await callFunction<{ cv: string; letter: string; references: string | null; expires_at: string }>("apply-files", {
         action: "stage",
         job_id: job.id,
         pdf: toBase64(pdf.bytes),
@@ -87,7 +87,7 @@ export function ApplyPanel({ job, profile, docs, onApplied }: Props) {
         job,
         profile: applyProfile,
         files,
-        fileNames: { cv: `CV - ${safe(name)}.pdf`, letter: `Cover Letter - ${safe(name)} - ${company}.pdf` },
+        fileNames: { cv: `CV - ${safe(name)}.pdf`, letter: `Cover Letter - ${safe(name)} - ${company}.pdf`, references: `References - ${safe(name)}.pdf` },
         letter,
       });
       const letterUrl = URL.createObjectURL(new Blob([pdf.bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" }));

@@ -37,6 +37,7 @@ Josh pastes a message from the job dashboard ("Apply with Claude" > "Copy messag
      ```
    - Check the page shows the file name. If the input is inside an iframe, run the snippet in that frame's document. If `fetch` is blocked (CSP error) or the page ignores the file, try a `file_upload` tool if you have one; otherwise ask Josh to attach it by hand and name the file.
    - Only the CV goes in the CV field and only the cover letter in the letter field. If there is a single "documents" field that takes several files, add both. If there is no letter upload but a text box for a cover letter or motivation, paste the COVER LETTER TEXT.
+   - **References:** if the message lists a REFERENCES file (letter of recommendation), always upload it wherever the portal allows: a references / recommendation field, "other documents", "additional documents", "Weitere Dokumente", or a spare slot in a multi-file field. Never put it in the CV or cover letter field. If the portal has no suitable slot, say so in the summary.
 5. **Fill the fields** from the profile with `form_input` (or click and type for custom widgets). Overwrite anything the CV parser put in wrongly.
    - Names, contact, address: `personal`. Phone with country code.
    - Work authorization / visa / sponsorship: `workAuthorization` (she needs no sponsorship).
@@ -56,7 +57,7 @@ READY FOR YOUR REVIEW: <Role> at <Company> (<portal name>)
 Tab: <page title>
 
 Filled from profile: <short list of sections, e.g. contact, work permit, 4 jobs, 3 education entries, languages>
-Uploaded: CV (<file name>), Cover letter (<file name>)  [or: "Please attach X yourself: ..."]
+Uploaded: CV (<file name>), Cover letter (<file name>), References (<file name> or "no slot")  [or: "Please attach X yourself: ..."]
 Check these (uncertain or not in profile):
 - <field>: <what I entered or left empty, and why>
 Left for you: <consent checkboxes, password, captcha, email confirmation>

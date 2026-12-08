@@ -1,7 +1,7 @@
 // Files for the apply skill, kept in a private Storage bucket.
 // The skill uploads them into job portals from short-lived signed URLs, so nothing is public.
 // Body: { "action": "status" }
-//     | { "action": "upload", "kind": "cv" | "letter_base", "pdf": <base64> }
+//     | { "action": "upload", "kind": "cv" | "letter_base" | "references", "pdf": <base64> }
 //     | { "action": "base-url" }                               -> signed URL of the letter base
 //     | { "action": "stage", "job_id": string, "pdf": <base64> } -> stores the job's letter, returns signed URLs
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
@@ -9,7 +9,7 @@ import type { Handler } from "../_shared/supabase.ts";
 import { json } from "../_shared/supabase.ts";
 
 export const BUCKET = "application-files";
-const FILES = { cv: "cv.pdf", letter_base: "letter-base.pdf" } as const;
+const FILES = { cv: "cv.pdf", letter_base: "letter-base.pdf", references: "references.pdf" } as const;
 /** Long enough for one apply session including a slow multi-page portal. */
 const URL_TTL_SECONDS = 3 * 60 * 60;
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -50,11 +50,15 @@ export const handler: Handler = async (req, db) => {
       const { data, error } = await db.storage.from(BUCKET).list("", { limit: 20 });
       if (error) throw error;
       const names = new Map((data ?? []).map((f) => [f.name, f.updated_at ?? f.created_at]));
-      return json({ cv: names.get(FILES.cv) ?? null, letter_base: names.get(FILES.letter_base) ?? null });
+      return json({
+        cv: names.get(FILES.cv) ?? null,
+        letter_base: names.get(FILES.letter_base) ?? null,
+        references: names.get(FILES.references) ?? null,
+      });
     }
     case "upload": {
       const path = FILES[body.kind as keyof typeof FILES];
-      if (!path) return json({ error: 'kind must be "cv" or "letter_base"' }, 400);
+      if (!path) return json({ error: 'kind must be "cv", "letter_base" or "references"' }, 400);
       await put(db, path, decodePdf(body.pdf));
       return json({ ok: true });
     }
@@ -71,8 +75,9 @@ export const handler: Handler = async (req, db) => {
       const cv = await signed(db, FILES.cv);
       if (!cv) return json({ error: "Upload her CV PDF on the Settings page first." }, 400);
       const letter = await signed(db, letterPath);
+      const references = await signed(db, FILES.references); // optional: null until she uploads it
       const expires_at = new Date(Date.now() + URL_TTL_SECONDS * 1000).toISOString();
-      return json({ cv, letter, expires_at });
+      return json({ cv, letter, references, expires_at });
     }
     default:
       return json({ error: `Unknown action "${body.action}"` }, 400);
