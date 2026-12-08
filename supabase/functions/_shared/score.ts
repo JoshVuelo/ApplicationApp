@@ -28,11 +28,12 @@ ${p.candidate.cvText || "(CV not provided yet: judge fit on the criteria only)"}
 ## How to score
 Give each sub-score from 0 (poor fit) to 10 (perfect fit). When the posting does not say, use 5.
 - workMode: match between the job's remote/hybrid/onsite setup and her preferences.
-- hours: match on full-time/part-time.
+- hours: match on full-time/part-time. If the posting does not state hours, assume full-time (the German default) and score accordingly.
 - industry: match with the industries she wants. 0-2 if it is an industry she avoids. A generic tech/SaaS/software company counts as a preferred industry only if the role itself is in one of her preferred areas (e.g. recruiting, payroll, finance operations).
 - responsibilities: how well the day-to-day work matches what she wants AND what her CV shows she can do today. Be strict:
   - 0-2 if the core work is something she wants to avoid, or needs skills or experience her CV does not show (e.g. software engineering, architecture, data science, product management, enterprise sales quotas, specialist medical/legal/scientific work).
-  - 7-10 only if the main work is one of the responsibilities she wants and her CV shows matching experience.
+  - 6-7 if the main work is one of the responsibilities she wants and builds on skills her CV shows (transferable), so she could do it well after a short ramp-up. Examples from mortgage servicing: KYC/AML checks, client onboarding, loan or credit operations, B2B client service, payroll administration, recruiting coordination, case and escalation handling.
+  - 8-10 if the main work is one of the responsibilities she wants and her CV shows that same work directly.
 - language: 10 if English is the working language; low if German above her level is required.
 - seniority: match between the role's level and her target level, judged from the title AND the required years of experience. Be strict:
   - 0-1 for director, head of, VP, chief, principal, staff, or any role managing managers.
