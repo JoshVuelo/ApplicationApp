@@ -5,3 +5,5 @@ dist
 supabase/.temp
 supabase/.branches
 .netlify
+.wrangler
+.dev.vars*
