@@ -67,18 +67,17 @@ def englishjobs():
         md = get(f"{base}?format=markdown" + (f"&page={page}" if page > 1 else ""))
         if page == 1:
             print("englishjobs:", (re.search(r"^# .*$", md, re.M) or [""])[0])
-        blocks = re.split(r"^### ", md, flags=re.M)[1:]
+        # Each entry starts with a linked heading: [### Title](/clickout/<id>?...), details follow until the next one.
+        heads = list(re.finditer(r"\[#{2,4}\s*(.+?)\]\((/clickout/[^)\s]+)\)", md))
+        blocks = [(h, md[h.end():(heads[i + 1].start() if i + 1 < len(heads) else len(md))]) for i, h in enumerate(heads)]
         added = 0
-        for b in blocks:
-            m = re.match(r"\[(.+?)\]\((\S+?)\)", b)
-            if not m:
-                continue
-            title, link = m.group(1).strip(), urllib.parse.urljoin("https://englishjobs.de", m.group(2))
+        for m, b in blocks:
+            title, link = m.group(1).strip(), urllib.parse.urljoin("https://englishjobs.de", html.unescape(m.group(2)))
             jid = (re.search(r"/clickout/([0-9a-f]+)", link) or re.search(r"([^/?#]+)(?:[?#]|$)", link)).group(1)
             if jid in seen:
                 continue
             seen.add(jid)
-            lines = [l.strip() for l in b.splitlines()[1:]]
+            lines = [l.strip() for l in b.splitlines()]
             bullets = [re.sub(r"^[-*]\s+", "", l) for l in lines if re.match(r"^[-*]\s+", l)]
             bullets = [re.sub(r"!\[.*?\]\(.*?\)", "", x).strip() for x in bullets]
             bullets = [x for x in bullets if x]
@@ -90,6 +89,8 @@ def englishjobs():
             jobs.append({"source": "englishjobs", "source_id": jid, "url": link, "title": title, "company": company,
                          "location": loc, "description": "\n".join(bullets[2:] + [text]).strip(), "posted_at": None})
             added += 1
+        if page == 1 and blocks and not jobs[0]["company"]:
+            print("englishjobs: company not found; first entry raw:\n" + blocks[0][1][:500])
         if page == 1 and not added:
             print("englishjobs: no entries parsed; first 600 chars:\n" + md[:600])
         if not added:
@@ -176,8 +177,12 @@ def usajobs():
             d = it.get("MatchedObjectDescriptor") or {}
             jid = str(d.get("PositionID") or it.get("MatchedObjectId") or "")
             loc = d.get("PositionLocationDisplay") or ""
-            if not jid or jid in seen or not AREA.search(loc):
+            if not jid or jid in seen:
                 continue
+            if not AREA.search(loc):
+                if place == "Germany":
+                    continue
+                loc = f"{loc} ({place})"  # e.g. "Multiple Locations" from a Wiesbaden/Frankfurt search
             seen.add(jid)
             det = ((d.get("UserArea") or {}).get("Details") or {})
             who = (det.get("WhoMayApply") or {}).get("Name") or ""
@@ -197,13 +202,13 @@ def usajobs():
 
 def main():
     failed = 0
-    for fn in (englishjobs, elj, usajobs):
+    for fn in (englishjobs, usajobs):  # elj(): pages lack structured location; covered weekly in career_sites.json
         try:
             fn()
         except Exception as e:
             failed += 1
             print(f"{fn.__name__}: ERROR {e!r}", file=sys.stderr)
-    if failed == 3:
+    if failed == 2:
         sys.exit(1)
 
 

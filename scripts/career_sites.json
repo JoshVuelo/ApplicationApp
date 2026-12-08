@@ -1,5 +1,5 @@
 {
-  "_comment": "Career pages scraped weekly by scripts/collect_career_sites.py via Firecrawl. Each 'url' should be the company's job list, filtered to Frankfurt where the site allows. Add or remove entries freely; the weekly log shows how many jobs each one returned (0 usually means the URL needs fixing).",
+  "_comment": "Career pages scraped weekly by scripts/collect_career_sites.py via Firecrawl. Each 'url' should be the company's job list, filtered to Frankfurt where the site allows. Add or remove entries freely; the weekly log shows how many jobs each one returned (0 usually means the URL needs fixing). Entries with \"skip\": true are not scraped.",
   "sites": [
     {
       "company": "Deutsche Bank",
@@ -7,7 +7,9 @@
     },
     {
       "company": "Deutsche Börse",
-      "url": "https://career.deutsche-boerse.com/go/Jobs-in-Frankfurt-am-MainEschborn/2734001/"
+      "url": "https://career.deutsche-boerse.com/go/Jobs-in-Frankfurt-am-MainEschborn/2734001/",
+      "skip": true,
+      "note": "0 jobs listed on 2026-12-08: URL needs fixing before re-enabling (saves 5 credits/week)"
     },
     {
       "company": "DZ BANK",
@@ -15,7 +17,9 @@
     },
     {
       "company": "Commerzbank",
-      "url": "https://jobs.commerzbank.com/"
+      "url": "https://jobs.commerzbank.com/",
+      "skip": true,
+      "note": "0 jobs listed on 2026-12-08: URL needs fixing before re-enabling (saves 5 credits/week)"
     },
     {
       "company": "European Central Bank",
@@ -23,19 +27,27 @@
     },
     {
       "company": "EIOPA",
-      "url": "https://www.eiopa.europa.eu/about/working-eiopa/vacancies_en"
+      "url": "https://www.eiopa.europa.eu/about/working-eiopa/vacancies_en",
+      "skip": true,
+      "note": "0 jobs listed on 2026-12-08: URL needs fixing before re-enabling (saves 5 credits/week)"
     },
     {
       "company": "KfW",
-      "url": "https://www.kfw.de/KfW-Konzern/Karriere/Stellenangebote/"
+      "url": "https://www.kfw.de/KfW-Konzern/Karriere/Stellenangebote/",
+      "skip": true,
+      "note": "0 jobs listed on 2026-12-08: URL needs fixing before re-enabling (saves 5 credits/week)"
     },
     {
       "company": "Helaba",
-      "url": "https://www.helaba.com/de/karriere/stellenangebote/"
+      "url": "https://www.helaba.com/de/karriere/stellenangebote/",
+      "skip": true,
+      "note": "0 jobs listed on 2026-12-08: URL needs fixing before re-enabling (saves 5 credits/week)"
     },
     {
       "company": "Fraport",
-      "url": "https://www.fraport.com/de/karriere/jobs.html"
+      "url": "https://www.fraport.com/de/karriere/jobs.html",
+      "skip": true,
+      "note": "0 jobs listed on 2026-12-08: URL needs fixing before re-enabling (saves 5 credits/week)"
     },
     {
       "company": "Lufthansa Group",
@@ -55,7 +67,9 @@
     },
     {
       "company": "BlackRock",
-      "url": "https://careers.blackrock.com/location/frankfurt-am-main-jobs/45831/2921044-2905330-2925533/4"
+      "url": "https://careers.blackrock.com/location/frankfurt-am-main-jobs/45831/2921044-2905330-2925533/4",
+      "skip": true,
+      "note": "0 jobs listed on 2026-12-08: URL needs fixing before re-enabling (saves 5 credits/week)"
     },
     {
       "company": "Citi",
@@ -79,15 +93,21 @@
     },
     {
       "company": "BNY",
-      "url": "https://bny.wd1.myworkdayjobs.com/BNY_Careers?q=Frankfurt"
+      "url": "https://bny.wd1.myworkdayjobs.com/BNY_Careers?q=Frankfurt",
+      "skip": true,
+      "note": "0 jobs listed on 2026-12-08: URL needs fixing before re-enabling (saves 5 credits/week)"
     },
     {
       "company": "American Express",
-      "url": "https://www.americanexpress.com/en-us/careers/search-jobs/?location=Frankfurt"
+      "url": "https://www.americanexpress.com/en-us/careers/search-jobs/?location=Frankfurt",
+      "skip": true,
+      "note": "0 jobs listed on 2026-12-08: URL needs fixing before re-enabling (saves 5 credits/week)"
     },
     {
       "company": "US Consulate General Frankfurt",
-      "url": "https://de.usembassy.gov/embassy-consulates/jobs/"
+      "url": "https://de.usembassy.gov/embassy-consulates/jobs/",
+      "skip": true,
+      "note": "0 jobs listed on 2026-12-08: URL needs fixing before re-enabling (saves 5 credits/week)"
     },
     {
       "company": "Hays (agency)",
@@ -108,6 +128,10 @@
     {
       "company": "Randstad (agency)",
       "url": "https://www.randstad.de/jobs/q-english/frankfurt-am-main/"
+    },
+    {
+      "company": "Europe Language Jobs (board)",
+      "url": "https://www.europelanguagejobs.com/jobs-in-Germany"
     }
   ]
 }

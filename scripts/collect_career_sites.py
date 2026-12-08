@@ -74,6 +74,8 @@ def main():
 
     jobs = {}
     for site in SITES:
+        if site.get("skip"):
+            continue
         try:
             data = scrape(site["url"], [{"type": "json", "schema": LIST_SCHEMA, "prompt": LIST_PROMPT}], wait=5000)
             found = (data.get("json") or {}).get("jobs") or []
@@ -97,7 +99,10 @@ def main():
     if not jobs:
         print("No jobs found.")
         return
-    known = set(dashboard({"known": {"source": "careersite", "ids": list(jobs)}})["known"])
+    # Ids are URLs, so check and send in small batches: long id lists overflow the database query URL (HTTP 500).
+    urls, known = list(jobs), set()
+    for i in range(0, len(urls), 20):
+        known |= set(dashboard({"known": {"source": "careersite", "ids": urls[i:i + 20]}})["known"])
     new = [j for u, j in jobs.items() if u not in known]
     # Jobs matching her search terms get described first; the rest wait for a later week.
     new.sort(key=lambda j: not any(t in j["title"].lower() for t in terms))
@@ -112,8 +117,8 @@ def main():
             j["posted_at"] = None
             batch.append(j)
     print(f"{len(jobs)} found, {len(new)} new, {len(batch)} described this week")
-    if batch:
-        print(json.dumps(dashboard({"jobs": batch})))
+    for i in range(0, len(batch), 20):
+        print(json.dumps(dashboard({"jobs": batch[i:i + 20]})))
 
 
 if __name__ == "__main__":
