@@ -8,5 +8,7 @@
     "directory": "./dist",
     // SPA fallback: unknown paths serve index.html (was the /* -> /index.html 200 redirect on Netlify).
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Needed for branch/PR preview builds, which run `wrangler preview`.
+  "previews": {}
 }
