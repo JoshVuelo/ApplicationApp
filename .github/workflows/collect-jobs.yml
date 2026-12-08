@@ -1,11 +1,11 @@
-name: Collect Indeed and LinkedIn jobs
+name: Collect jobs (Indeed, Google Jobs, Arbeitsagentur, LinkedIn)
 on:
   schedule:
     - cron: "30 4 * * *" # daily at 04:30 UTC (05:30 Frankfurt in winter)
   workflow_dispatch:
     inputs:
       backfill:
-        description: "LinkedIn: fetch the last 30 days instead of the last 24 hours"
+        description: "LinkedIn: search every term over the last 30 days (one-off, about $0.20)"
         type: boolean
         default: false
 jobs:
@@ -21,8 +21,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install python-jobspy
-      - name: Indeed (JobSpy)
+      - name: Indeed and Google Jobs (JobSpy)
         run: python scripts/collect_indeed.py
+      - name: Arbeitsagentur
+        if: ${{ !cancelled() }}
+        run: python scripts/collect_bundesagentur.py
       - name: LinkedIn (Apify)
         if: ${{ !cancelled() }}
         run: python scripts/collect_linkedin.py

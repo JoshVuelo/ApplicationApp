@@ -295,7 +295,7 @@ export async function fetchPersonio(company: string, s: SearchSettings): Promise
 
 export async function collectAll(s: SearchSettings): Promise<SourceResult[]> {
   const tasks: Promise<SourceResult | null>[] = [
-    fetchBundesagentur(s),
+    // Bundesagentur blocks Supabase's servers (403); it is collected by the GitHub Action instead.
     fetchArbeitnow(s),
     fetchAdzuna(s),
     ...s.greenhouseBoards.map((b) => fetchGreenhouse(b, s)),

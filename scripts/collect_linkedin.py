@@ -2,15 +2,18 @@
 dashboard search term and sends the jobs to the dashboard's ingest-jobs route.
 
 Env: SUPABASE_URL, CRON_SECRET, APIFY_TOKEN, BACKFILL ("true" = last 30 days instead of 24h).
-Cost: about $0.002 per job with description (Apify free plan includes $5/month).
+Cost: about $0.002 per job with description. Apify's free plan includes $5/month, about
+2,500 jobs, so each run is capped at LINKEDIN_DAILY_JOBS (default 75 = ~$4.50/month).
+Search terms rotate day by day so every term still gets searched regularly.
 """
 import json
 import os
 import sys
+import datetime
 import urllib.request
 
 ACTOR = "practicaltools~linkedin-jobs"
-PAGES_PER_TERM = 3  # 10 jobs per page, so at most 30 jobs per term per run
+DAILY_JOBS = int(os.environ.get("LINKEDIN_DAILY_JOBS") or 75)  # the actor returns 10 jobs per page
 
 
 def ingest_url():
@@ -35,15 +38,25 @@ def main():
     miles = min(100, max(5, round(s.get("radiusKm", 30) / 1.609)))
     run_url = f"https://api.apify.com/v2/acts/{ACTOR}/run-sync-get-dataset-items?token={token}&timeout=280"
 
+    terms = s.get("keywords") or []
+    pages = max(1, DAILY_JOBS // 10)
+    if backfill:
+        todays = terms  # one-off: every term, 1 page each
+    else:  # rotate: `pages` terms per day, 1 page (10 newest jobs) each
+        start = (datetime.date.today().toordinal() * pages) % max(1, len(terms))
+        todays = [terms[(start + i) % len(terms)] for i in range(min(pages, len(terms)))]
     jobs, seen = [], set()
-    for term in s.get("keywords") or []:
+    for term in todays:
         actor_input = {
             "keywords": term,
             "location": "Frankfurt am Main, Hesse, Germany",
             "distance": miles,
-            "timePosted": "r2592000" if backfill else "r86400",
+            # A term comes round every few days, so look back a week; known jobs are merged.
+            "timePosted": "r2592000" if backfill else "r604800",
+            # Entry, associate and mid-senior only: no internships, directors or executives.
+            "experienceLevel": ["2", "3", "4"],
             "sortBy": "DD",
-            "maxPages": PAGES_PER_TERM,
+            "maxPages": 1,
             "fetchDescription": True,
         }
         try:

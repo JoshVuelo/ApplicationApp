@@ -22,11 +22,25 @@ export async function storeJobs(db: SupabaseClient, profile: Profile, jobs: RawJ
     });
   }
 
+  // A job can come back with a changed title or company (new dedupe_key) but the same
+  // platform id; the (source, source_id) unique key would then fail the whole batch.
+  const known = new Set<string>();
+  const bySource = new Map<string, string[]>();
+  for (const r of rows) bySource.set(r.source, [...(bySource.get(r.source) ?? []), r.source_id]);
+  for (const [source, ids] of bySource) {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await db.from("jobs").select("source_id").eq("source", source).in("source_id", ids.slice(i, i + 200));
+      if (error) throw error;
+      for (const d of data ?? []) known.add(`${source}|${d.source_id}`);
+    }
+  }
+  const fresh = rows.filter((r) => !known.has(`${r.source}|${r.source_id}`));
+
   let inserted = 0;
-  for (let i = 0; i < rows.length; i += 500) {
+  for (let i = 0; i < fresh.length; i += 500) {
     const { data, error } = await db
       .from("jobs")
-      .upsert(rows.slice(i, i + 500), { onConflict: "dedupe_key", ignoreDuplicates: true })
+      .upsert(fresh.slice(i, i + 500), { onConflict: "dedupe_key", ignoreDuplicates: true })
       .select("id");
     if (error) throw error;
     inserted += data?.length ?? 0;
