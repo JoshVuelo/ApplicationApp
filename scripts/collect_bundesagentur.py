@@ -93,11 +93,12 @@ def location_of(j, fallback):
     (wo + umkreis), so when no place can be read the search location is used."""
     places = []
     for key, v in j.items():
-        if "ort" not in key.lower() or key.lower().startswith("sort"):
+        if not ("ort" in key.lower() or "lokation" in key.lower()) or key.lower().startswith("sort"):
             continue
         for item in (v if isinstance(v, list) else [v]):
             if isinstance(item, dict):
-                places.append(" ".join(str(item[k]) for k in ("plz", "ort", "region") if item.get(k)))
+                item = item.get("adresse") if isinstance(item.get("adresse"), dict) else item
+                places.append(" ".join(str(item[k]) for k in ("plz", "postleitzahl", "ort", "region") if item.get(k)))
             elif isinstance(item, str):
                 places.append(item)
     text = ", ".join(p for p in places if p)
@@ -127,7 +128,7 @@ def main():
             found += more
         print(f"{term!r}: {len(found)} jobs" + (f" ({path})" if path else ""))
         if found and not jobs:
-            print(f"   first job fields: {sorted(found[0])}")
+            print(f"   sample location: {json.dumps(found[0].get('stellenlokationen'), ensure_ascii=False)[:300]}")
         for j in found:
             ref = j.get("refnr") or j.get("referenznummer")
             if not ref or ref in seen:
@@ -135,10 +136,10 @@ def main():
             seen.add(ref)
             jobs[ref] = {
                 "source": "bundesagentur", "source_id": ref,
-                "url": j.get("externeUrl") or f"https://www.arbeitsagentur.de/jobsuche/jobdetail/{urllib.parse.quote(ref)}",
-                "title": j.get("titel") or j.get("stellenangebotsTitel") or j.get("beruf") or "", "company": j.get("arbeitgeber") or j.get("arbeitgeberName") or "",
+                "url": j.get("externeUrl") or j.get("externeURL") or f"https://www.arbeitsagentur.de/jobsuche/jobdetail/{urllib.parse.quote(ref)}",
+                "title": j.get("titel") or j.get("stellenangebotsTitel") or j.get("beruf") or "", "company": j.get("arbeitgeber") or j.get("firma") or j.get("arbeitgeberName") or "",
                 "location": location_of(j, params["wo"]),
-                "description": "", "posted_at": j.get("aktuelleVeroeffentlichungsdatum") or None,
+                "description": "", "posted_at": j.get("aktuelleVeroeffentlichungsdatum") or j.get("datumErsteVeroeffentlichung") or None,
             }
         time.sleep(1)
 
