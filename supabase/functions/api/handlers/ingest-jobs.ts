@@ -5,7 +5,7 @@ import { json, loadProfile } from "../../_shared/supabase.ts";
 import { isFrankfurtArea, type RawJob } from "../../_shared/sources.ts";
 import { storeJobs } from "../../_shared/store.ts";
 
-const ALLOWED_SOURCES = /^(indeed|linkedin|google|bundesagentur|careersite|jobspy:[a-z]+)$/;
+const ALLOWED_SOURCES = /^(indeed|linkedin|google|bundesagentur|careersite|englishjobs|europelanguagejobs|usajobs|jobspy:[a-z]+)$/;
 
 export const handler: Handler = async (req, db) => {
   const profile = await loadProfile(db);

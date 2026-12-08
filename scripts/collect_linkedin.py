@@ -47,26 +47,32 @@ def main():
     else:  # rotate: `pages` terms per day, 1 page (10 newest jobs) each
         start = (datetime.date.today().toordinal() * pages) % max(1, len(terms))
         todays = [terms[(start + i) % len(terms)] for i in range(min(pages, len(terms)))]
+    # Second pass: remote-only jobs anywhere in Germany, a few terms per day (LINKEDIN_REMOTE_TERMS, ~$3/month at 5).
+    remote_n = 0 if backfill else min(len(terms), int(os.environ.get("LINKEDIN_REMOTE_TERMS") or 5))
+    rstart = (datetime.date.today().toordinal() * max(1, remote_n)) % max(1, len(terms))
+    runs = [(t, False) for t in todays] + [(terms[(rstart + i) % len(terms)], True) for i in range(remote_n)]
     jobs, seen = [], set()
-    for term in todays:
+    for term, remote in runs:
         actor_input = {
             "keywords": term,
-            "location": "Frankfurt am Main, Hesse, Germany",
-            "distance": miles,
+            "location": "Germany" if remote else "Frankfurt am Main, Hesse, Germany",
+            "distance": None if remote else miles,
             # Every term daily: last 24h. Rotating: a term comes round every few days, so a week.
-            "timePosted": "r2592000" if backfill else ("r86400" if daily_all else "r604800"),
+            "timePosted": "r2592000" if backfill else ("r86400" if daily_all and not remote else "r604800"),
+            **({"workLocation": ["2"]} if remote else {}),
             # Entry, associate and mid-senior only: no internships, directors or executives.
             "experienceLevel": ["2", "3", "4"],
             "sortBy": "DD",
             "maxPages": 1,
             "fetchDescription": True,
         }
+        actor_input = {k: v for k, v in actor_input.items() if v is not None}
         try:
             items = http(run_url, "POST", actor_input, timeout=300)
         except Exception as e:  # one failing term shouldn't stop the rest
             print(f"{term!r}: ERROR {e!r}", file=sys.stderr)
             continue
-        print(f"{term!r}: {len(items)} jobs")
+        print(f"{term!r}{' (remote, Germany)' if remote else ''}: {len(items)} jobs")
         for j in items:
             jid = str(j.get("jobId") or "")
             if not jid or jid in seen:
@@ -74,7 +80,7 @@ def main():
             seen.add(jid)
             jobs.append({
                 "source": "linkedin", "source_id": jid, "url": j.get("url") or f"https://www.linkedin.com/jobs/view/{jid}",
-                "title": j.get("title") or "", "company": j.get("company") or "", "location": j.get("location") or "",
+                "title": j.get("title") or "", "company": j.get("company") or "", "location": (j.get("location") or "") + (" (Remote, Germany)" if remote else ""),
                 "description": j.get("description") or "", "posted_at": j.get("datePosted") or None,
             })
     print(json.dumps(http(ingest_url(), "POST", {"jobs": jobs}, headers=cron)))

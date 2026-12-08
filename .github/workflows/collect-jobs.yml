@@ -1,4 +1,4 @@
-name: Collect jobs (Indeed, Arbeitsagentur, LinkedIn)
+name: Collect jobs (Indeed, Arbeitsagentur, LinkedIn, job boards)
 on:
   schedule:
     - cron: "30 4 * * *" # daily at 04:30 UTC (05:30 Frankfurt in winter)
@@ -32,3 +32,9 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           BACKFILL: ${{ inputs.backfill }}
+      - name: Job boards (EnglishJobs, Europe Language Jobs, USAJOBS)
+        if: ${{ !cancelled() }}
+        run: python scripts/collect_boards.py
+        env:
+          USAJOBS_API_KEY: ${{ secrets.USAJOBS_API_KEY }}
+          USAJOBS_EMAIL: ${{ secrets.USAJOBS_EMAIL }}
