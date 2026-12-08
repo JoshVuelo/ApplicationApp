@@ -220,6 +220,15 @@ export function Settings() {
         </div>
         <ListField label="Skip titles containing" value={s.excludeTitleWords} onChange={(v) => setSearch({ excludeTitleWords: v })} />
         <ListField
+          label="Only score titles containing one of these word starts (empty = score all; e.g. recruit matches Recruiter)"
+          value={s.titleMustInclude ?? []}
+          onChange={(v) => setSearch({ titleMustInclude: v })}
+        />
+        <label className="check">
+          <input type="checkbox" checked={!!s.skipGermanPostings} onChange={(e) => setSearch({ skipGermanPostings: e.target.checked })} />
+          Skip postings written in German (they almost always require German)
+        </label>
+        <ListField
           label="Company career pages on Greenhouse (board name from boards.greenhouse.io/NAME)"
           value={s.greenhouseBoards}
           onChange={(v) => setSearch({ greenhouseBoards: v })}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dedupeKey, fitScore, titleExcluded } from "../supabase/functions/_shared/scoring";
+import { dedupeKey, fitScore, isGermanText, prefilterReason, titleExcluded } from "../supabase/functions/_shared/scoring";
 import { htmlToText, isFrankfurtArea } from "../supabase/functions/_shared/sources";
 import type { CriterionWeights, JobAnalysis } from "../supabase/functions/_shared/types";
 import { letterHtml } from "../src/templates/letter";
@@ -112,5 +112,33 @@ describe("matchesKeywords", () => {
     expect(matchesKeywords("Payroll-Spezialist", ["Payroll"])).toBe(true);
     expect(matchesKeywords("Staff Site Reliability Engineer", ["Recruiter", "Payroll"])).toBe(false);
     expect(matchesKeywords("anything", [])).toBe(true);
+  });
+});
+
+describe("prefilterReason", () => {
+  const s = {
+    keywords: [], location: "", radiusKm: 30, days: 30, greenhouseBoards: [], leverCompanies: [], personioCompanies: [], maxScorePerRun: 60,
+    excludeTitleWords: ["Werkstudent"],
+    titleMustInclude: ["recruit", "hr", "payroll", "koordinat"],
+    skipGermanPostings: true,
+  };
+  const en = "We are looking for a recruiter to join our team. You will work with the hiring managers and our candidates. ".repeat(5);
+  const de = "Wir suchen eine Person für unser Team. Du arbeitest mit den Kollegen und bist für die Planung der Einsätze zuständig. ".repeat(5);
+
+  it("keeps English postings whose title matches a role word", () => {
+    expect(prefilterReason({ title: "Senior Recruiter (m/w/d)", description: en }, s)).toBeNull();
+    expect(prefilterReason({ title: "HR Generalist", description: en }, s)).toBeNull();
+  });
+  it("matches word starts only", () => {
+    expect(prefilterReason({ title: "Fahrer", description: en }, s)).toMatch(/role words/);
+  });
+  it("skips titles with no role word, excluded words and German postings", () => {
+    expect(prefilterReason({ title: "Software Engineer", description: en }, s)).toMatch(/role words/);
+    expect(prefilterReason({ title: "Werkstudent Payroll", description: en }, s)).toMatch(/excluded/);
+    expect(prefilterReason({ title: "Payroll Specialist", description: de }, s)).toMatch(/German/);
+  });
+  it("does not judge language without enough text", () => {
+    expect(isGermanText("")).toBe(false);
+    expect(prefilterReason({ title: "Payroll Specialist", description: "" }, s)).toBeNull();
   });
 });

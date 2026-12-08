@@ -7,7 +7,7 @@ import { JobDetail } from "./JobDetail";
 import { PlatformTags } from "./PlatformTags";
 import { ImportJob } from "./ImportJob";
 
-type StatusTab = "new" | "saved" | "applied" | "discarded";
+type StatusTab = "new" | "saved" | "applied" | "discarded" | "skipped";
 type Sort = "score" | "date";
 
 interface CollectResult {
@@ -37,7 +37,7 @@ export function Dashboard() {
     return jobs
       .map((job) => ({ job, score: weights ? fitScore(job.analysis, weights) : null }))
       .filter(({ job, score }) => {
-        if (job.status !== tab) return false;
+        if (tabOf(job) !== tab) return false;
         if (minScore > 0 && (score ?? 0) < minScore) return false;
         if (workMode !== "any" && job.analysis?.work_mode !== workMode) return false;
         if (hours !== "any" && job.analysis?.hours !== hours && job.analysis?.hours !== "both") return false;
@@ -54,8 +54,8 @@ export function Dashboard() {
   }, [jobs, weights, tab, minScore, workMode, hours, platform, query, sort]);
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { new: 0, saved: 0, applied: 0, discarded: 0 };
-    for (const j of jobs) c[j.status]++;
+    const c: Record<string, number> = { new: 0, saved: 0, applied: 0, discarded: 0, skipped: 0 };
+    for (const j of jobs) c[tabOf(j)]++;
     return c;
   }, [jobs]);
   const platforms = useMemo(
@@ -98,8 +98,13 @@ export function Dashboard() {
     <div className="dashboard">
       <section className="toolbar">
         <div className="status-tabs">
-          {(["new", "saved", "applied", "discarded"] as StatusTab[]).map((t) => (
-            <button key={t} className={tab === t ? "tab active" : "tab"} onClick={() => setTab(t)}>
+          {(["new", "saved", "applied", "discarded", "skipped"] as StatusTab[]).map((t) => (
+            <button
+              key={t}
+              className={tab === t ? "tab active" : "tab"}
+              onClick={() => setTab(t)}
+              title={t === "skipped" ? "Filtered out before scoring (German posting, title not matching her roles, excluded word). Open one to score it anyway." : undefined}
+            >
               {t[0].toUpperCase() + t.slice(1)} <span className="count">{counts[t]}</span>
             </button>
           ))}
@@ -196,13 +201,18 @@ export function Dashboard() {
   );
 }
 
+/** Skipped jobs (filtered before scoring) get their own tab while still untouched. */
+function tabOf(job: Job): StatusTab {
+  return job.status === "new" && job.score_status === "skipped" ? "skipped" : job.status;
+}
+
 function JobRow(props: { job: Job; score: number | null; active: boolean; onOpen: () => void; onDiscard: () => void }) {
   const { job, score } = props;
   const a = job.analysis;
   return (
     <li className={props.active ? "job-row active" : "job-row"} onClick={props.onOpen}>
       <div className={scoreClass(score)} title="Fit score">
-        {score ?? (job.score_status === "error" ? "!" : "…")}
+        {score ?? (job.score_status === "error" ? "!" : job.score_status === "skipped" ? "–" : "…")}
       </div>
       <div className="job-main">
         <div className="job-title">{job.title}</div>

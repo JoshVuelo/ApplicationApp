@@ -1,6 +1,6 @@
 // Deterministic fit score from Claude's per-criterion sub-scores and the user's weights.
 // Computed client-side too, so changing weights re-ranks jobs instantly without re-scoring.
-import type { CriterionWeights, JobAnalysis } from "./types.ts";
+import type { CriterionWeights, JobAnalysis, SearchSettings } from "./types.ts";
 
 export const CRITERIA_KEYS: (keyof CriterionWeights)[] = [
   "workMode",
@@ -55,4 +55,33 @@ export function dedupeKey(title: string, company: string): string {
 export function titleExcluded(title: string, excludeWords: string[]): boolean {
   const t = title.toLowerCase();
   return excludeWords.some((w) => w.trim() && t.includes(w.trim().toLowerCase()));
+}
+
+const DE_WORDS = /(?<![\p{L}])(und|der|die|das|mit|für|wir|sie|ihre|eine|von|zu|bei|auf|ist|sind|oder|deine|dich|du)(?![\p{L}])/gu;
+const EN_WORDS = /(?<![\p{L}])(and|the|with|for|we|you|your|our|of|to|is|are|or|will)(?![\p{L}])/gu;
+
+/** True when a posting's text is mostly German. Needs some text to judge; short or empty texts return false. */
+export function isGermanText(text: string): boolean {
+  if (!text || text.length < 300) return false;
+  const t = text.toLowerCase();
+  const de = t.match(DE_WORDS)?.length ?? 0;
+  const en = t.match(EN_WORDS)?.length ?? 0;
+  return de > en;
+}
+
+function startsWord(title: string, stem: string): boolean {
+  const esc = stem.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return esc !== "" && new RegExp(`(^|[^\\p{L}])${esc}`, "u").test(title.toLowerCase());
+}
+
+/**
+ * Why a job is skipped before scoring (no Claude call), or null to score it.
+ * Checked on the stored text, so a skipped job can still be scored by hand from the dashboard.
+ */
+export function prefilterReason(job: { title: string; description?: string | null }, s: SearchSettings): string | null {
+  if (titleExcluded(job.title, s.excludeTitleWords)) return "Title contains an excluded word";
+  const must = (s.titleMustInclude ?? []).filter((w) => w.trim());
+  if (must.length && !must.some((w) => startsWord(job.title, w))) return "Title matches none of her role words";
+  if (s.skipGermanPostings && isGermanText(job.description ?? "")) return "Posting is written in German";
+  return null;
 }

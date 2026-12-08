@@ -40,6 +40,10 @@ export interface SearchSettings {
   days: number;
   /** Titles containing any of these words are skipped before scoring (saves API cost). */
   excludeTitleWords: string[];
+  /** When set, only titles containing one of these word starts are scored (e.g. "recruit" matches "Recruiter"). */
+  titleMustInclude?: string[];
+  /** Skip scoring postings whose text is mostly German (they nearly always require German). */
+  skipGermanPostings?: boolean;
   /** Company career boards to watch. Greenhouse/Lever board tokens, Personio subdomains. */
   greenhouseBoards: string[];
   leverCompanies: string[];

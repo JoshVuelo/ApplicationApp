@@ -46,7 +46,6 @@ export function useJobs() {
       const { data, error } = await supabase
         .from("jobs")
         .select(JOB_COLUMNS)
-        .neq("score_status", "skipped")
         .or(`posted_at.gte.${since},posted_at.is.null,status.eq.applied,status.eq.saved`)
         .order("posted_at", { ascending: false })
         .range(from, from + 999);

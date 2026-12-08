@@ -2,7 +2,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { RawJob } from "./sources.ts";
 import type { Profile } from "./types.ts";
-import { dedupeKey, titleExcluded } from "./scoring.ts";
+import { dedupeKey, prefilterReason } from "./scoring.ts";
 import { scorePending } from "./score.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
@@ -15,11 +15,8 @@ export async function storeJobs(db: SupabaseClient, profile: Profile, jobs: RawJ
     const key = dedupeKey(j.title, j.company);
     if (seen.has(key)) continue;
     seen.add(key);
-    rows.push({
-      ...j,
-      dedupe_key: key,
-      score_status: titleExcluded(j.title, profile.search.excludeTitleWords) ? "skipped" : "pending",
-    });
+    const skip = prefilterReason(j, profile.search);
+    rows.push({ ...j, dedupe_key: key, score_status: skip ? "skipped" : "pending", score_error: skip });
   }
 
   // A job can come back with a changed title or company (new dedupe_key) but the same

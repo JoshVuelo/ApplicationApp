@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { analysisSchema, claudeJson } from "./claude.ts";
 import { baDescription } from "./sources.ts";
-import { titleExcluded } from "./scoring.ts";
+import { prefilterReason } from "./scoring.ts";
 import type { JobAnalysis, Profile } from "./types.ts";
 
 const MAX_DESCRIPTION_CHARS = 20000;
@@ -90,8 +90,9 @@ export async function scorePending(db: SupabaseClient, p: Profile, limit: number
 
   const counts = { scored: 0, skipped: 0, failed: 0 };
   await pool(pending ?? [], 5, async (job) => {
-    if (titleExcluded(job.title, p.search.excludeTitleWords)) {
-      await db.from("jobs").update({ score_status: "skipped", updated_at: new Date().toISOString() }).eq("id", job.id);
+    const skip = prefilterReason(job, p.search);
+    if (skip) {
+      await db.from("jobs").update({ score_status: "skipped", score_error: skip, updated_at: new Date().toISOString() }).eq("id", job.id);
       counts.skipped++;
       return;
     }

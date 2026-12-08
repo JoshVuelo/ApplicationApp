@@ -191,7 +191,11 @@ export function JobDetail({ job, profile, score, onClose, onStatus, onUpdated }:
       ) : (
         <section className="analysis">
           <p className="muted">
-            {job.score_status === "error" ? `Scoring failed: ${job.score_error}` : "Not scored yet."}{" "}
+            {job.score_status === "error"
+              ? `Scoring failed: ${job.score_error}`
+              : job.score_status === "skipped"
+                ? `Skipped before scoring: ${job.score_error || "filtered by the search settings"}.`
+                : "Not scored yet."}{" "}
             <button className="link" onClick={rescore} disabled={!!busy}>
               Score now
             </button>
