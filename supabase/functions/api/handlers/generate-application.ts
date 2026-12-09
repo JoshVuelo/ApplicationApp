@@ -88,6 +88,6 @@ ${instructions ? `\nExtra instructions from the candidate: ${instructions}` : ""
     .select("*")
     .single();
   if (e2) throw e2;
-  await db.from("jobs").update({ status: "applied", updated_at: new Date().toISOString() }).eq("id", job_id);
+  // Writing a letter is not applying: the job is marked applied only when she confirms she pressed Submit.
   return json({ application: saved });
 };
