@@ -33,16 +33,19 @@ export function JobDetail({ job, profile, score, onClose, onStatus, onUpdated }:
   async function apply() {
     setBusy("Claude is writing the cover letter and checking the CV. This takes up to a minute…");
     setError("");
+    const before = job.status;
     try {
       const { application } = await callFunction<{ application: ApplicationDocs }>("generate-application", {
         job_id: job.id,
         instructions: instructions.trim() || undefined,
       });
       setDocs(application);
-      // The api marks the job applied when it writes a letter; keep the old status until she confirms she submitted.
-      if (job.status !== "applied") onStatus(job.status);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      // Older api versions mark the job applied when they write a letter, even if the request then fails here.
+      // Keep the old status (and the Apply with Claude button) until she confirms she submitted.
+      if (before !== "applied") onStatus(before);
     }
     setBusy("");
   }
@@ -94,7 +97,12 @@ export function JobDetail({ job, profile, score, onClose, onStatus, onUpdated }:
           {docs ? "Rewrite tailored letter" : "Write tailored letter"}
         </button>
         {job.status === "applied" ? (
-          <span className="tag">Applied</span>
+          <>
+            <span className="tag">Applied</span>
+            <button onClick={() => onStatus("saved")} title="Move back to Saved and show Apply with Claude again">
+              Undo applied
+            </button>
+          </>
         ) : (
           <ApplyPanel job={job} profile={profile} docs={docs} onApplied={() => onStatus("applied")} />
         )}
