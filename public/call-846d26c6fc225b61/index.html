@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f3b46">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Call Prep">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>Call Prep</title>
+<style>
+:root{
+  --bg:#f4f6f5;--surface:#fff;--ink:#14201f;--muted:#5d6b69;--line:#dfe5e3;
+  --brand:#0f3b46;--brand-2:#1d6b74;--accent:#e8f2f1;--warn:#b25b00;--warn-bg:#fff4e5;
+  --red:#a8322a;--red-bg:#fdeceb;--ok:#24724a;--ok-bg:#e7f5ec;--blue:#2c5aa0;--blue-bg:#eaf0fa;
+  --radius:14px;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1514;--surface:#172120;--ink:#e7eeec;--muted:#9aaaa7;--line:#2a3735;
+  --brand:#8fd0d4;--brand-2:#6fb8bd;--accent:#1d2c2b;--warn:#f0b35c;--warn-bg:#2e2416;
+  --red:#f08a80;--red-bg:#331b19;--ok:#7fd3a0;--ok-bg:#16291e;--blue:#9cbcf0;--blue-bg:#1a2436;
+  --shadow:none;}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:10;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line)}
+.wrap{max-width:860px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top h1{font-size:17px;margin:0;flex:1;letter-spacing:.2px}
+.top h1 small{color:var(--muted);font-weight:400}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--brand);background:var(--accent);border:0;border-radius:999px;padding:7px 12px;cursor:pointer}
+.toggle .dot{width:30px;height:18px;border-radius:9px;background:var(--line);position:relative;transition:.2s}
+.toggle .dot:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.2s}
+.toggle[aria-pressed=true] .dot{background:var(--brand-2)}
+.toggle[aria-pressed=true] .dot:after{left:14px}
+.search{position:relative}
+.search input{width:100%;font-size:18px;padding:13px 44px 13px 44px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);outline:none}
+.search input:focus{border-color:var(--brand-2)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.5}
+.search .clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:22px;color:var(--muted);width:36px;height:36px;cursor:pointer;display:none}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:8px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer}
+.tabs button.on{background:var(--brand);border-color:var(--brand);color:var(--bg)}
+main{padding:14px 16px calc(40px + env(safe-area-inset-bottom))}
+.list{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 14px;cursor:pointer;text-align:left;width:100%;color:inherit;font:inherit}
+.row:hover{border-color:var(--brand-2)}
+.row .num{font-size:12px;color:var(--muted);width:22px;flex:none}
+.row .nm{font-weight:650}
+.row .kd{font-size:13px;color:var(--muted)}
+.row .grow{flex:1;min-width:0}
+.pill{display:inline-block;font-size:12px;font-weight:650;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.p-new{background:var(--accent);color:var(--muted)}.p-called{background:var(--blue-bg);color:var(--blue)}
+.p-interview{background:var(--ok-bg);color:var(--ok)}.p-offer{background:var(--ok);color:var(--bg)}
+.p-rejected{background:var(--red-bg);color:var(--red)}.p-portal{background:var(--warn-bg);color:var(--warn)}
+.hint{color:var(--muted);font-size:14px;margin:4px 2px 12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+.card-h{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.card-h h2{margin:0 0 2px;font-size:22px;line-height:1.25}
+.card-h .kind{color:var(--muted);font-size:14px}
+.rolebox{margin-top:10px;background:var(--accent);border-radius:10px;padding:10px 12px}
+.rolebox b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--brand-2);margin-bottom:2px}
+.alert{margin-top:10px;margin-bottom:0;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:14px;font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:10px}
+.sec{padding:14px 18px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--brand-2)}
+.sec p{margin:0}
+.sec ul{margin:0;padding-left:20px}.sec li{margin:3px 0}
+.pitch{font-size:17px;line-height:1.55;border-left:4px solid var(--brand-2);padding-left:12px}
+.qa{display:grid;gap:10px}
+.qa .q{font-weight:650}
+.qa .a{color:var(--ink);opacity:.9}
+.unv{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:0 5px;font-size:.88em}
+.unv:before{content:"unverified: ";font-weight:700;font-size:.85em}
+.status{display:flex;flex-wrap:wrap;gap:6px}
+.status button{border:1.5px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px;cursor:pointer}
+.status button.on{border-color:transparent}
+textarea{width:100%;min-height:70px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:15px;background:var(--bg);color:var(--ink);resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.two .sec{border-right:1px solid var(--line)}
+.two .sec:last-child{border-right:0}
+@media (max-width:640px){.two{grid-template-columns:1fr}.two .sec{border-right:0}}
+.callbar{background:var(--brand);color:var(--bg);padding:16px 18px}
+.callbar .pitch{border-color:var(--bg);font-size:19px;color:var(--bg)}
+@media (max-width:640px){.callbar .pitch{font-size:17px}.card-h h2{font-size:20px}}
+.callbar h3{color:var(--bg);opacity:.75}
+.std{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:14px}
+.std div{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;font-size:14px}
+.std b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px;opacity:.75}
+@media (prefers-color-scheme:dark){.std div{background:rgba(0,0,0,.18)}}
+details summary{cursor:pointer;font-weight:650;color:var(--brand-2);padding:12px 18px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary:before{content:"▸ "}details[open] summary:before{content:"▾ "}
+.btn{border:0;background:var(--accent);color:var(--brand);font-weight:650;border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px}
+.back{margin-bottom:10px}
+table.de{width:100%;border-collapse:collapse;font-size:15px}
+table.de td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.de td:first-child{font-weight:650;padding-right:12px;width:52%}
+.small{font-size:13px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.summary{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 12px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <h1>Call Prep <small>· 30 applications</small></h1>
+    <button class="toggle" id="callToggle" aria-pressed="false" title="Call mode puts the pitch and standard answers on top"><span class="dot"></span>Call mode</button>
+  </div>
+  <div class="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Type the company…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <button class="clear" id="clear" aria-label="Clear">×</button>
+  </div>
+  <div class="tabs"><button id="tabC" class="on">Companies</button><button id="tabB">My basics</button></div>
+</div></header>
+<main><div class="wrap" id="out"></div></main>
+<script src="data.js"></script>
+<script>
+(function(){
+const C = window.COMPANIES, B = window.BASICS;
+const $ = s => document.querySelector(s);
+const out = $('#out'), q = $('#q'), clearBtn = $('#clear');
+const LS = k => 'callprep:'+k;
+const get = (k,d) => { try { const v = localStorage.getItem(LS(k)); return v===null?d:JSON.parse(v);} catch(e){return d} };
+const set = (k,v) => { try { localStorage.setItem(LS(k), JSON.stringify(v)); } catch(e){} };
+let callMode = get('callMode', false), tab = 'c', openId = null;
+
+const STATUSES = [["new","Not heard"],["called","Called"],["interview","Interview"],["offer","Offer"],["rejected","Rejected"]];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = s => esc(s).replace(/\[\?([^\]]*)\]/g, (m,t) => '<span class="unv">'+t+'</span>');
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+
+function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  let p=[...Array(n+1).keys()];
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+function subseq(q,s){ let i=0; for(const ch of s){ if(ch===q[i]) i++; if(i===q.length) return true;} return false; }
+function score(co, query){
+  const nq = norm(query); if(!nq) return 0;
+  if(/^\d+$/.test(nq)) return co.n===+nq ? 100 : 0;
+  let best = 0;
+  for(const term of [co.name, ...co.aliases]){
+    const t = norm(term); if(!t) continue;
+    let s = 0;
+    if(t===nq) s=100; else if(t.startsWith(nq)) s=90; else if(t.includes(nq)) s=75;
+    else if(nq.length>=3 && subseq(nq,t)) s=45;
+    if(nq.length>=3){ const d = lev(nq, t.slice(0, Math.max(nq.length, 1))); const tol = nq.length>=6?2:1; if(d<=tol) s=Math.max(s, 60-d*10); }
+    best = Math.max(best, s);
+  }
+  return best;
+}
+const status = id => get('st:'+id, 'new');
+
+function pills(co){
+  let h = '';
+  const st = status(co.id);
+  if(st!=='new') h += '<span class="pill p-'+st+'">'+STATUSES.find(x=>x[0]===st)[1]+'</span> ';
+  if(co.portal) h += '<span class="pill p-portal">'+(/^NOT/.test(co.portal)?'Not applied':/UNSUBMITTED/.test(co.portal)?'Submit portal':'Portal too')+'</span>';
+  return h;
+}
+
+function renderList(items, label){
+  let h = '';
+  if(label) h += '<p class="hint">'+label+'</p>';
+  if(!items.length) return h + '<div class="empty">No match. Try a shorter name, e.g. "deg", "allianz", "a&o".</div>';
+  h += '<div class="list">' + items.map(co =>
+    '<button class="row" data-id="'+co.id+'"><span class="num">'+co.n+'</span><span class="grow"><div class="nm">'+esc(co.name)+'</div><div class="kd">'+esc(co.kind)+'</div></span>'+pills(co)+'</button>').join('') + '</div>';
+  return h;
+}
+
+function stdGrid(){
+  const pick = ["Salary expectation","Earliest start","Work permit","German"];
+  return '<div class="std">' + B.answers.filter(a=>pick.includes(a[0])).map(a => '<div><b>'+esc(a[0])+'</b>'+fmt(a[1])+'</div>').join('') + '</div>';
+}
+
+function renderCard(co){
+  const st = status(co.id);
+  const role = '<div class="rolebox"><b>She applied for</b>'+fmt(co.role)+'</div>';
+  const alert = co.portal ? '<div class="alert">⚠ '+fmt(co.portal)+'</div>' : '';
+  const meta = '<div class="meta"><span>✉ '+fmt(co.contact)+'</span><span>📅 Sent '+esc(window.SENT)+'</span><span>💶 Ask: '+esc(co.salary)+'</span><span>🇩🇪 German: '+esc(co.german)+'</span></div>';
+  const title = '<h2>'+esc(co.name)+'</h2><div class="kind">#'+co.n+' · '+esc(co.kind)+'</div>';
+  const head = '<div class="card-h">'+title+role+alert+meta+'</div>';
+  const callbar = '<div class="callbar"><h3>Your 20-second pitch</h3><p class="pitch">'+fmt(co.pitch)+'</p>'+stdGrid()+'</div>';
+  const pitchSec = '<div class="sec"><h3>20-second pitch</h3><p class="pitch">'+fmt(co.pitch)+'</p></div>';
+  const what = '<div class="sec"><h3>What they do</h3><p>'+fmt(co.what)+'</p>'+(co.facts.length?'<ul style="margin-top:8px">'+co.facts.map(f=>'<li>'+fmt(f)+'</li>').join('')+'</ul>':'')+'</div>';
+  const news = co.news.length ? '<div class="sec"><h3>Recent news</h3><ul>'+co.news.map(f=>'<li>'+fmt(f)+'</li>').join('')+'</ul></div>' : '';
+  const outlook = co.outlook ? '<div class="sec"><h3>No specific role named. Roles she could picture</h3><ul>'+co.outlook.map(f=>'<li>'+fmt(f)+'</li>').join('')+'</ul><p class="small" style="margin-top:6px">If asked "Which role are you interested in?": name the first one, then "…but I\'m open to where you think I fit best."</p></div>' : '';
+  const fit = '<div class="sec"><h3>Why she fits</h3><ul>'+co.fit.map(f=>'<li>'+fmt(f)+'</li>').join('')+'</ul></div>';
+  const qa = '<div class="sec"><h3>Likely questions</h3><div class="qa">'+co.qa.map(x=>'<div><div class="q">'+fmt(x[0])+'</div><div class="a">'+fmt(x[1])+'</div></div>').join('')+'</div><p class="small" style="margin-top:10px">General questions (strengths, gap since 2025, salary…) are under <a href="#" data-basics>My basics</a>.</p></div>';
+  const ask = '<div class="sec"><h3>Ask them</h3><ol style="margin:0;padding-left:20px">'+co.ask.map(f=>'<li>'+fmt(f)+'</li>').join('')+'<li>What are the next steps?</li></ol></div>';
+  const stat = '<div class="sec"><h3>Status &amp; notes</h3><div class="status">'+STATUSES.map(s=>'<button data-st="'+s[0]+'" class="'+(s[0]===st?'on p-'+s[0]:'')+'">'+s[1]+'</button>').join('')+'</div><textarea data-notes placeholder="Who called, when, next step…">'+esc(get('nt:'+co.id,''))+'</textarea><p class="small">Saved on this device only.</p></div>';
+  let body;
+  if(callMode){
+    const cm = '<div class="card-h">'+title+role+'</div>' + callbar + (alert?'<div class="sec">'+alert+'</div>':'') + '<div class="two">'+fit+ask+'</div>' + outlook + qa + '<details><summary>Company background, contact &amp; date</summary><div class="sec">'+meta+'</div>'+what+news+'</details>' + stat;
+    return '<article class="card" data-card="'+co.id+'">'+cm+'</article>';
+  } else {
+    body = pitchSec + what + news + outlook + '<div class="two">'+fit+ask+'</div>' + qa + stat;
+  }
+  return '<article class="card" data-card="'+co.id+'">'+head+body+'</article>';
+}
+
+function renderBasics(){
+  let h = '<article class="card"><div class="callbar"><h3>About me (30 seconds)</h3><p class="pitch">'+fmt(B.about)+'</p></div>';
+  h += '<div class="sec"><h3>Standard answers</h3><div class="qa">'+B.answers.map(a=>'<div><div class="q">'+esc(a[0])+'</div><div class="a">'+fmt(a[1])+'</div>'+(a[2]?'<div class="small">'+fmt(a[2])+'</div>':'')+'</div>').join('')+'</div></div>';
+  h += '<div class="sec"><h3>General questions</h3><div class="qa">'+B.qa.map(x=>'<div><div class="q">'+fmt(x[0])+'</div><div class="a">'+fmt(x[1])+'</div></div>').join('')+'</div></div>';
+  h += '<div class="sec"><h3>Call tips</h3><ul>'+B.tips.map(t=>'<li>'+fmt(t)+'</li>').join('')+'</ul></div>';
+  h += '<div class="sec"><h3>German phrases</h3><table class="de">'+B.german.map(g=>'<tr><td>'+esc(g[0])+'</td><td>'+esc(g[1])+'</td></tr>').join('')+'</table></div></article>';
+  return h;
+}
+
+function summary(){
+  const counts = {}; C.forEach(c => { const s=status(c.id); counts[s]=(counts[s]||0)+1; });
+  const portal = C.filter(c=>c.portal).length;
+  return '<div class="summary">'+STATUSES.filter(s=>counts[s[0]]&&s[0]!=='new').map(s=>'<span class="pill p-'+s[0]+'">'+counts[s[0]]+' '+s[1]+'</span>').join('')+'<span class="pill p-portal">'+portal+' need portal action</span></div>';
+}
+
+function render(){
+  $('#tabC').classList.toggle('on', tab==='c'); $('#tabB').classList.toggle('on', tab==='b');
+  $('#callToggle').setAttribute('aria-pressed', callMode);
+  clearBtn.style.display = q.value ? 'block' : 'none';
+  if(tab==='b'){ out.innerHTML = renderBasics(); return; }
+  const query = q.value.trim();
+  if(openId){
+    const co = C.find(c=>c.id===openId);
+    out.innerHTML = '<button class="btn back" data-back>← All companies</button>' + renderCard(co); return;
+  }
+  if(!query){
+    const sorted = [...C].sort((a,b)=>a.name.localeCompare(b.name));
+    out.innerHTML = summary() + renderList(sorted, 'Type the company name when a recruiter calls. Tap a row to open its card.'); return;
+  }
+  const hits = C.map(c=>[c,score(c,query)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  if(hits.length && (hits.length===1 || hits[0][1]-hits[1][1] >= 15 || hits[0][1]>=90 && hits[1][1]<90)){
+    const others = hits.slice(1,4).map(x=>x[0]);
+    out.innerHTML = renderCard(hits[0][0]) + (others.length ? renderList(others,'Not this one? Other matches:') : '');
+  } else {
+    out.innerHTML = renderList(hits.map(x=>x[0]), hits.length ? 'Several matches. Tap one:' : '');
+  }
+}
+
+q.addEventListener('input', () => { openId=null; tab='c'; render(); window.scrollTo(0,0); });
+clearBtn.addEventListener('click', () => { q.value=''; openId=null; render(); q.focus(); });
+$('#tabC').addEventListener('click', () => { tab='c'; render(); });
+$('#tabB').addEventListener('click', () => { tab='b'; render(); });
+$('#callToggle').addEventListener('click', () => { callMode=!callMode; set('callMode',callMode); render(); });
+out.addEventListener('click', e => {
+  const row = e.target.closest('.row'); if(row){ openId=row.dataset.id; render(); window.scrollTo(0,0); return; }
+  if(e.target.closest('[data-back]')){ openId=null; q.value=''; render(); return; }
+  if(e.target.closest('[data-basics]')){ e.preventDefault(); tab='b'; render(); window.scrollTo(0,0); return; }
+  const sb = e.target.closest('[data-st]'); if(sb){ const id = sb.closest('[data-card]').dataset.card; set('st:'+id, sb.dataset.st); const y=window.scrollY; render(); window.scrollTo(0,y); }
+});
+out.addEventListener('input', e => { if(e.target.matches('[data-notes]')) set('nt:'+e.target.closest('[data-card]').dataset.card, e.target.value); });
+document.addEventListener('keydown', e => { if(e.key==='/' && document.activeElement!==q && !e.target.matches('textarea')){ e.preventDefault(); q.focus(); } if(e.key==='Escape'){ q.value=''; openId=null; render(); } });
+render();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>

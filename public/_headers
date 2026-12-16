@@ -6,3 +6,8 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
+
+# Private call-prep page: keep out of search engines, always revalidate.
+/call-846d26c6fc225b61/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache
